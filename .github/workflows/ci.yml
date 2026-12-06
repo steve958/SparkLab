@@ -1,0 +1,107 @@
+# Checks both apps on every push and pull request, and builds the Android
+# release bundle. See android/RELEASE.md for signing secrets and releasing.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      device_tests:
+        description: "Also run the Android device UI tests on an emulator (slow)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (typecheck, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      # Includes the shared engine golden fixtures (tests/fixtures/engine).
+      - run: npx vitest run
+      - run: npx next build
+
+  android:
+    name: Android (tests, lint, release bundle)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The build reads content and translations from the web app in the
+      # repository root, and the JVM tests run the shared golden fixtures.
+      - name: Tests and lint
+        run: ./gradlew test lintDebug assembleDebug
+
+      - name: Release bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.SPARKLAB_UPLOAD_KEYSTORE_BASE64 }}
+          SPARKLAB_UPLOAD_STORE_PASSWORD: ${{ secrets.SPARKLAB_UPLOAD_STORE_PASSWORD }}
+          SPARKLAB_UPLOAD_KEY_ALIAS: ${{ secrets.SPARKLAB_UPLOAD_KEY_ALIAS }}
+          SPARKLAB_UPLOAD_KEY_PASSWORD: ${{ secrets.SPARKLAB_UPLOAD_KEY_PASSWORD }}
+        run: |
+          # Signed only when the upload-key secrets exist; otherwise unsigned (still a useful build check).
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            export SPARKLAB_UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.jks"
+          fi
+          ./gradlew bundleRelease -Psparklab.versionCode=${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparklab-release-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-reports
+          path: android/**/build/reports/
+
+  android-device-tests:
+    name: Android device UI tests
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.device_tests }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          working-directory: android
+          script: ./gradlew :feature-game:connectedDebugAndroidTest
