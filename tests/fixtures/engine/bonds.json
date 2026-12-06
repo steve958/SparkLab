@@ -1,0 +1,16 @@
+[
+  { "name": "fresh H-H is single", "fn": "validateBond", "input": { "a": "H", "b": "H", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "covalent-single", "formalChargeA": 0, "formalChargeB": 0 } },
+  { "name": "fresh O-O prefers double", "fn": "validateBond", "input": { "a": "O", "b": "O", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "covalent-double" } },
+  { "name": "peroxide O-O falls back to single", "fn": "validateBond", "input": { "a": "O", "b": "O", "existingA": 1, "existingB": 1 }, "expect": { "valid": true, "bondType": "covalent-single" } },
+  { "name": "fresh C-O is double, never the upgrade-only triple", "fn": "validateBond", "input": { "a": "C", "b": "O", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "covalent-double" } },
+  { "name": "methanol C-O is single", "fn": "validateBond", "input": { "a": "C", "b": "O", "existingA": 3, "existingB": 0 }, "expect": { "valid": true, "bondType": "covalent-single" } },
+  { "name": "upgrade gesture may pick C≡O", "fn": "validateBond", "input": { "a": "C", "b": "O", "existingA": 0, "existingB": 0, "includeUpgradeOnly": true }, "expect": { "valid": true, "bondType": "covalent-triple", "formalChargeA": -1, "formalChargeB": 1 } },
+  { "name": "fresh N-N is triple", "fn": "validateBond", "input": { "a": "N", "b": "N", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "covalent-triple" } },
+  { "name": "Na-Cl is ionic with charges", "fn": "validateBond", "input": { "a": "Na", "b": "Cl", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "ionic", "formalChargeA": 1, "formalChargeB": -1 } },
+  { "name": "pair order is irrelevant (Cl-Na)", "fn": "validateBond", "input": { "a": "Cl", "b": "Na", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "ionic" } },
+  { "name": "Mg-O is ionic 2+/2-", "fn": "validateBond", "input": { "a": "Mg", "b": "O", "existingA": 0, "existingB": 0 }, "expect": { "valid": true, "bondType": "ionic", "formalChargeA": 2, "formalChargeB": -2 } },
+  { "name": "no rule for H-Na", "fn": "validateBond", "input": { "a": "H", "b": "Na", "existingA": 0, "existingB": 0 }, "expect": { "valid": false, "bondType": null, "explanation": "Hydrogen and Sodium do not form a bond in this lesson." } },
+  { "name": "full hydrogen is blamed", "fn": "validateBond", "input": { "a": "H", "b": "O", "existingA": 1, "existingB": 0 }, "expect": { "valid": false, "bondType": null, "explanation": "Hydrogen cannot make any more bonds right now. It has used all its valence electrons." } },
+  { "name": "full oxygen is blamed", "fn": "validateBond", "input": { "a": "H", "b": "O", "existingA": 0, "existingB": 2 }, "expect": { "valid": false, "explanation": "Oxygen cannot make any more bonds right now. It has used all its valence electrons." } },
+  { "name": "helium never bonds", "fn": "validateBond", "input": { "a": "He", "b": "H", "existingA": 0, "existingB": 0 }, "expect": { "valid": false, "bondType": null } }
+]

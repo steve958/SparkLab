@@ -1,0 +1,11 @@
+[
+  { "name": "incorrect is 0 stars", "fn": "calculateScore", "input": { "missionCorrect": false, "hintsUsed": 0, "explanationCorrect": true, "attempts": 1 }, "expect": { "stars": 0, "independenceScore": 1 } },
+  { "name": "no hints, no quiz is 2 stars", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 0, "explanationCorrect": null, "attempts": 1 }, "expect": { "stars": 2, "independenceScore": 1 } },
+  { "name": "no hints + right quiz is 3 stars", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 0, "explanationCorrect": true, "attempts": 1 }, "expect": { "stars": 3 } },
+  { "name": "one hint + right quiz is 2 stars", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 1, "explanationCorrect": true, "attempts": 1 }, "expect": { "stars": 2, "independenceScore": 0.5 } },
+  { "name": "two hints, wrong quiz is 1 star", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 2, "explanationCorrect": false, "attempts": 1 }, "expect": { "stars": 1, "independenceScore": 0.25 } },
+  { "name": "three hints is independence 0", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 3, "explanationCorrect": null, "attempts": 1 }, "expect": { "stars": 1, "independenceScore": 0 } },
+  { "name": "4 attempts costs a star", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 0, "explanationCorrect": true, "attempts": 4 }, "expect": { "stars": 2 } },
+  { "name": "3 attempts is still free", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 0, "explanationCorrect": true, "attempts": 3 }, "expect": { "stars": 3 } },
+  { "name": "attempt penalty never drops below 1", "fn": "calculateScore", "input": { "missionCorrect": true, "hintsUsed": 5, "explanationCorrect": null, "attempts": 9 }, "expect": { "stars": 1 } }
+]

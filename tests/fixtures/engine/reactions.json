@@ -1,0 +1,28 @@
+[
+  { "name": "water formation, sides stamped", "fn": "validateReactionMission", "input": { "reactionId": "water_formation", "centerX": 0, "scene": {
+      "atoms": [
+        ["r1", "H", 300, 0, "reactants"], ["r2", "H", 300, 40, "reactants"], ["r3", "H", 300, 80, "reactants"], ["r4", "H", 300, 120, "reactants"],
+        ["r5", "O", 300, 160, "reactants"], ["r6", "O", 300, 200, "reactants"],
+        ["p1", "O", -300, 0, "products"], ["p2", "H", -300, 40, "products"], ["p3", "H", -300, 80, "products"],
+        ["p4", "O", -300, 120, "products"], ["p5", "H", -300, 160, "products"], ["p6", "H", -300, 200, "products"]
+      ],
+      "bonds": [
+        ["r1", "r2", "covalent-single"], ["r3", "r4", "covalent-single"], ["r5", "r6", "covalent-double"],
+        ["p1", "p2", "covalent-single"], ["p1", "p3", "covalent-single"], ["p4", "p5", "covalent-single"], ["p4", "p6", "covalent-single"]
+      ] } }, "expect": { "success": true, "conserved": true, "productsValid": true, "reactantsValid": true } },
+  { "name": "unstamped atoms fall back to x vs centerX", "fn": "validateReactionMission", "input": { "reactionId": "hcl_formation", "centerX": 100, "scene": {
+      "atoms": [
+        ["r1", "H", 0, 0], ["r2", "H", 20, 0], ["r3", "Cl", 0, 40], ["r4", "Cl", 20, 40],
+        ["p1", "H", 200, 0], ["p2", "Cl", 220, 0], ["p3", "H", 200, 40], ["p4", "Cl", 220, 40]
+      ],
+      "bonds": [["r1", "r2", "covalent-single"], ["r3", "r4", "covalent-single"], ["p1", "p2", "covalent-single"], ["p3", "p4", "covalent-single"]] } }, "expect": { "success": true, "conserved": true, "productsValid": true, "reactantsValid": true } },
+  { "name": "unbalanced: a product hydrogen is missing", "fn": "validateReactionMission", "input": { "reactionId": "hcl_formation", "centerX": 100, "scene": {
+      "atoms": [["r1", "H", 0, 0], ["r2", "H", 20, 0], ["r3", "Cl", 0, 40], ["r4", "Cl", 20, 40], ["p1", "H", 200, 0], ["p2", "Cl", 220, 0], ["p4", "Cl", 220, 40]],
+      "bonds": [["r1", "r2", "covalent-single"], ["r3", "r4", "covalent-single"], ["p1", "p2", "covalent-single"]] } }, "expect": { "success": false, "conserved": false } },
+  { "name": "conserved but products unbonded", "fn": "validateReactionMission", "input": { "reactionId": "hcl_formation", "centerX": 100, "scene": {
+      "atoms": [["r1", "H", 0, 0], ["r2", "H", 20, 0], ["r3", "Cl", 0, 40], ["r4", "Cl", 20, 40], ["p1", "H", 200, 0], ["p2", "Cl", 220, 0], ["p3", "H", 200, 40], ["p4", "Cl", 220, 40]],
+      "bonds": [["r1", "r2", "covalent-single"], ["r3", "r4", "covalent-single"]] } }, "expect": { "success": false, "conserved": true, "productsValid": false } },
+  { "name": "valid products with loose reactants is still a success", "fn": "validateReactionMission", "input": { "reactionId": "hcl_formation", "centerX": 100, "scene": {
+      "atoms": [["r1", "H", 0, 0], ["r2", "H", 20, 0], ["r3", "Cl", 0, 40], ["r4", "Cl", 20, 40], ["p1", "H", 200, 0], ["p2", "Cl", 220, 0], ["p3", "H", 200, 40], ["p4", "Cl", 220, 40]],
+      "bonds": [["p1", "p2", "covalent-single"], ["p3", "p4", "covalent-single"]] } }, "expect": { "success": true, "conserved": true, "productsValid": true, "reactantsValid": false } }
+]

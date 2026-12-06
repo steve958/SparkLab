@@ -1,0 +1,6 @@
+[
+  { "name": "neutral hydrogen", "fn": "buildAtom", "input": { "protons": 1, "neutrons": 0, "electrons": 1 }, "expect": { "symbol": "H", "charge": 0, "massNumber": 1, "isValid": true } },
+  { "name": "carbon-12", "fn": "buildAtom", "input": { "protons": 6, "neutrons": 6, "electrons": 6 }, "expect": { "symbol": "C", "charge": 0, "massNumber": 12, "isValid": true } },
+  { "name": "charge is electrons minus protons, as on the web", "fn": "buildAtom", "input": { "protons": 11, "neutrons": 12, "electrons": 10 }, "expect": { "symbol": "Na", "charge": -1, "massNumber": 23 } },
+  { "name": "unknown element", "fn": "buildAtom", "input": { "protons": 200, "neutrons": 0, "electrons": 200 }, "expect": { "isValid": false, "charge": 0, "massNumber": 200 } }
+]
