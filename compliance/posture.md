@@ -160,7 +160,7 @@ exported file).
 
 ### Verified technical facts (re-check before each release)
 
-| Claim | How to verify | Result 2026-12-05 |
+| Claim | How to verify | Result (last checked 2026-12-06, release build 1.0.0) |
 |---|---|---|
 | No network access | The merged manifest has no `android.permission.INTERNET` (`app/build/intermediates/merged_manifest/.../AndroidManifest.xml`) | ✅ The only permission is `com.sparklab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds and which is private to the app |
 | No third-party analytics, ads, crash or network SDKs | `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, then search for firebase/analytics/crashlytics/gms/ads/okhttp/ktor | ✅ Only AndroidX, Kotlin/kotlinx, Dagger/Hilt, Okio (used by DataStore) and Guava's `listenablefuture` |
@@ -184,7 +184,7 @@ Play's *6–8*, *9–12* and *13–15* groups. Including any group under 13 puts
 | No precise location | ✅ Not requested |
 | Content appropriate for children; no sharing or chat | ✅ No user-generated content shared, no chat (a permanent out-of-scope rule in the roadmap) |
 | Neutral age screen if the app also targets adults | n/a: child-directed. The parent area is behind an account gate, not an age screen. |
-| Privacy policy **URL** on the store listing | ❌ **Pending.** The notice exists in the app (`PrivacyScreen.kt`) but must also be hosted at a public URL. This depends on the operator decision. |
+| Privacy policy **URL** on the store listing | ⏳ The web app now serves the full notice, including an "If you use the Android app" section, as static HTML at **`/privacy/policy`**. Once the web app is deployed, that URL is the one to give Play. Depends on the operator/hosting decision. |
 
 **Data safety form (proposed answers, to be confirmed by the advisor)**
 
