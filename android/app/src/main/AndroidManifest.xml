@@ -5,7 +5,7 @@
     <!--
       Child-directed app (ages 8-14): no INTERNET permission, no ads or analytics SDKs.
       Backups are off until the privacy review approves backing up child data
-      (see android-port-plan.md, section 5).
+      (see PORT-PLAN.md, section 5, and compliance/posture.md).
     -->
     <application
         android:name=".SparkLabApplication"
@@ -13,6 +13,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"

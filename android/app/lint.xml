@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- minSdk is 26, so lint calls the -v26 qualifier redundant, but AAPT only
+         resolves <adaptive-icon> mipmaps from a -v26 folder. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

@@ -6,6 +6,22 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+/**
+ * Release settings. Nothing secret lives in the repo:
+ *  - application id and version come from gradle.properties (`sparklab.*`),
+ *    and CI can override them with -P (e.g. -Psparklab.versionCode=42);
+ *  - the upload key comes from environment variables or from properties in
+ *    your user-level ~/.gradle/gradle.properties (see RELEASE.md):
+ *    SPARKLAB_UPLOAD_STORE_FILE, SPARKLAB_UPLOAD_STORE_PASSWORD,
+ *    SPARKLAB_UPLOAD_KEY_ALIAS, SPARKLAB_UPLOAD_KEY_PASSWORD.
+ * Without a key, release builds are left unsigned (fine for CI checks; Play
+ * needs a signed bundle).
+ */
+fun releaseSetting(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = releaseSetting("SPARKLAB_UPLOAD_STORE_FILE")
+
 android {
     namespace = "com.sparklab.app"
     compileSdk {
@@ -15,17 +31,31 @@ android {
     }
 
     defaultConfig {
-        // TODO: confirm the final Play Store application id before the first upload; it can't change later.
-        applicationId = "com.sparklab.app"
+        // Confirm the final id before the first Play upload: it can never change afterwards.
+        applicationId = providers.gradleProperty("sparklab.applicationId").get()
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("sparklab.versionCode").get().toInt()
+        versionName = providers.gradleProperty("sparklab.versionName").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = releaseSetting("SPARKLAB_UPLOAD_STORE_PASSWORD")
+                keyAlias = releaseSetting("SPARKLAB_UPLOAD_KEY_ALIAS")
+                keyPassword = releaseSetting("SPARKLAB_UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
+                // Local check of the shrunk build on a device: -Psparklab.signReleaseWithDebugKey=true.
+                ?: if (providers.gradleProperty("sparklab.signReleaseWithDebugKey").orNull == "true") signingConfigs.getByName("debug") else null
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

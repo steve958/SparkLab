@@ -77,9 +77,9 @@ Hilt lives only in `:app`. Library modules take their dependencies through const
 - **The whole chemistry engine is ported**: bonds, molecule and reaction validation, hints, badges, scoring, the bond-upgrade gesture, electron bookkeeping, mission checks and progression rules. There are 184 JVM tests, including playability checks against the real web content and 73 golden cases shared with the web's Vitest suite (`../tests/fixtures/engine/`). See [`engine/PORTING.md`](engine/PORTING.md).
 - **Sound effects** (`core-ui/.../sound/SoundEffects.kt`, a SoundPool player). The WAVs in `core-ui/src/main/res/raw/` are rendered from the Web Audio recipes in `../src/lib/audio.ts` by `tools/generate_sfx.py` (needs numpy). Re-run it after changing `audio.ts`.
 
-## Next steps (Phase B of the plan)
+## Releasing
 
-1. Resolve the Android decisions listed in `../compliance/posture.md` → *Android app*: operator and application id, a hosted privacy-policy URL, the backup policy and Play account deletion.
+See [`RELEASE.md`](RELEASE.md): the owner decisions that block the first upload, signing (local and CI), every Play Console form, the store listing in [`store/`](store/), and the per-release checklist.
 
 ## Known differences from the web
 
