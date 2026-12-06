@@ -62,6 +62,35 @@ export function validateSceneMolecule(
   };
 }
 
+export interface TargetMoleculeValidationResult extends MoleculeValidationResult {
+  // Set when the scene IS a known molecule, just not the target one
+  // (e.g. CO₂ built in the "Make Water" mission). `matches` is false then.
+  wrongMoleculeId: string | null;
+}
+
+/**
+ * Single-target mission check. validateSceneMolecule answers "is the
+ * scene SOME known molecule?"; a mission additionally needs it to be
+ * the *target*. Without this, building any known molecule completed
+ * every single-target build-molecule mission.
+ */
+export function validateTargetMolecule(
+  molecules: Molecule[],
+  targetMoleculeId: string | null,
+  atoms: SceneAtom[],
+  bonds: SceneBond[]
+): TargetMoleculeValidationResult {
+  const result = validateSceneMolecule(molecules, atoms, bonds);
+  if (
+    result.matches &&
+    targetMoleculeId &&
+    result.matchedMoleculeId !== targetMoleculeId
+  ) {
+    return { ...result, matches: false, wrongMoleculeId: result.matchedMoleculeId };
+  }
+  return { ...result, wrongMoleculeId: null };
+}
+
 /**
  * Validates a scene against multiple required molecules — used by
  * missions whose successConditions list more than one build-molecule

@@ -682,7 +682,7 @@
     "teacherNotes": "Introduces C-C single bonds — the foundation of organic chemistry. Builds on methane (one C, four H).",
     "difficulty": 4,
     "ageBand": "11-14",
-    "prerequisites": ["f03_methane"],
+    "prerequisites": ["f03_make_methane"],
     "explanationQuiz": {
       "question": "Why can carbon make long chains?",
       "options": [

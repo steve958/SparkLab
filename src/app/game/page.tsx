@@ -8,7 +8,7 @@ import { loadContent, clearContentCache, type ContentBundle, getString } from "@
 import { useGameStore } from "@/store/gameStore";
 import { useProgressStore } from "@/store/progressStore";
 import { saveSlot, saveMissionProgress } from "@/lib/db";
-import { validateSceneMolecule, validateSceneMolecules } from "@/engine/molecule";
+import { validateTargetMolecule, validateSceneMolecules } from "@/engine/molecule";
 import { validateReactionMission } from "@/engine/reaction";
 import { validateBond } from "@/engine/bond";
 import { nudgePosition, findNearestAtom } from "@/engine/interaction";
@@ -240,13 +240,17 @@ export default function GamePage() {
           recordFailure(result.explanation);
         }
       } else {
-        const result = validateSceneMolecule(
+        const targetMoleculeId =
+          requiredMoleculeIds[0] ?? mission.allowedMolecules[0] ?? null;
+        // The scene must be the mission's TARGET molecule, not just any
+        // known molecule (CO₂ used to complete "Make Water").
+        const result = validateTargetMolecule(
           content.molecules,
+          targetMoleculeId,
           scene.atoms,
           scene.bonds
         );
         if (result.matches) {
-          const targetMoleculeId = mission.allowedMolecules[0];
           const molecule = content.molecules.find(
             (m) => m.moleculeId === targetMoleculeId
           );
@@ -254,6 +258,15 @@ export default function GamePage() {
             ? getString(content.strings, `explanation_${molecule.moleculeId}`, "en")
             : t("game.great_job");
           await handleSuccess(explanation);
+        } else if (result.wrongMoleculeId) {
+          const nameOf = (id: string | null) =>
+            content.molecules.find((m) => m.moleculeId === id)?.displayName ?? id ?? "";
+          recordFailure(
+            t("game.wrong_molecule", {
+              built: nameOf(result.wrongMoleculeId),
+              target: nameOf(targetMoleculeId),
+            })
+          );
         } else {
           recordFailure(result.explanation);
         }

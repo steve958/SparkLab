@@ -135,7 +135,8 @@
     "count_atoms_fail": "You have {{have}} {{element}} atoms — the target is {{target}}.",
     "reaction_not_found": "Reaction not found in content.",
     "checking": "Checking...",
-    "great_job": "Great job!"
+    "great_job": "Great job!",
+    "wrong_molecule": "You built {{built}}, but this mission needs {{target}}."
   },
   "feedback": {
     "valid_bond": "Nice! That bond works.",

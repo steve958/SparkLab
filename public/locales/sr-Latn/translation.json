@@ -135,7 +135,8 @@
     "count_atoms_fail": "Imaš {{have}} atoma {{element}} — cilj je {{target}}.",
     "reaction_not_found": "Reakcija nije pronađena u sadržaju.",
     "checking": "Proveravam...",
-    "great_job": "Bravo!"
+    "great_job": "Bravo!",
+    "wrong_molecule": "To je {{built}}, ali ovaj zadatak traži {{target}}."
   },
   "feedback": {
     "valid_bond": "Odlično! Ta veza radi.",

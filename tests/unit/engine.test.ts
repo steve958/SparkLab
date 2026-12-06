@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildAtom, getExpectedBondCount } from "@/engine/atom";
 import { validateBond, countBondOrder } from "@/engine/bond";
-import { validateSceneMolecule, validateSceneMolecules } from "@/engine/molecule";
+import { validateSceneMolecule, validateSceneMolecules, validateTargetMolecule } from "@/engine/molecule";
 import { validateAtomConservation, validateReactionMission } from "@/engine/reaction";
 import { calculateScore } from "@/engine/scoring";
 import type { Element, BondRule, SceneAtom, SceneBond, Molecule, Reaction } from "@/types";
@@ -497,6 +497,73 @@ describe("Molecule Engine", () => {
     );
     expect(result.matches).toBe(true);
     expect(result.matchedMoleculeIds).toEqual(["ethane"]);
+  });
+
+  // Regression: single-target missions used validateSceneMolecule, which
+  // accepts ANY known molecule — building H₂ (or CO₂) completed "Make Water".
+  describe("validateTargetMolecule", () => {
+    const water: Molecule = {
+      moleculeId: "water",
+      displayName: "Water",
+      formulaHill: "H2O",
+      ageBand: "8-10",
+      allowedBondGraph: {
+        nodes: [{ elementId: "O" }, { elementId: "H" }, { elementId: "H" }],
+        edges: [
+          { from: 0, to: 1, type: "covalent-single" },
+          { from: 0, to: 2, type: "covalent-single" },
+        ],
+      },
+      synonyms: [],
+      difficulty: 1,
+      uses3dTemplate: false,
+      factKey: "fact_water",
+    };
+    const h2: Molecule = {
+      ...water,
+      moleculeId: "hydrogen_gas",
+      displayName: "Hydrogen Gas",
+      formulaHill: "H2",
+      allowedBondGraph: {
+        nodes: [{ elementId: "H" }, { elementId: "H" }],
+        edges: [{ from: 0, to: 1, type: "covalent-single" }],
+      },
+    };
+    const h = (id: string): SceneAtom => ({ id, elementId: "H", x: 0, y: 0, protons: 1, neutrons: 0, electrons: 1 });
+    const o = (id: string): SceneAtom => ({ id, elementId: "O", x: 0, y: 0, protons: 8, neutrons: 8, electrons: 8 });
+
+    it("passes when the scene is the target", () => {
+      const result = validateTargetMolecule(
+        [h2, water],
+        "water",
+        [o("o1"), h("h1"), h("h2")],
+        [
+          { id: "b1", atomAId: "o1", atomBId: "h1", bondType: "covalent-single" },
+          { id: "b2", atomAId: "o1", atomBId: "h2", bondType: "covalent-single" },
+        ]
+      );
+      expect(result.matches).toBe(true);
+      expect(result.wrongMoleculeId).toBeNull();
+    });
+
+    it("fails and names the molecule when a different known molecule is built", () => {
+      const result = validateTargetMolecule(
+        [h2, water],
+        "water",
+        [h("h1"), h("h2")],
+        [{ id: "b1", atomAId: "h1", atomBId: "h2", bondType: "covalent-single" }]
+      );
+      expect(result.matches).toBe(false);
+      expect(result.wrongMoleculeId).toBe("hydrogen_gas");
+      expect(result.matchedMoleculeId).toBe("hydrogen_gas");
+    });
+
+    it("passes non-matches through unchanged", () => {
+      const result = validateTargetMolecule([water], "water", [h("h1"), h("h2")], []);
+      expect(result.matches).toBe(false);
+      expect(result.wrongMoleculeId).toBeNull();
+      expect(result.explanation.toLowerCase()).toContain("not all connected");
+    });
   });
 });
 
