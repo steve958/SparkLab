@@ -31,6 +31,7 @@ androidComponents {
             dataDir.set(webAppDir.dir("public/data"))
             elementsDir.set(webAppDir.dir("public/elements"))
             localesDir.set(webAppDir.dir("public/locales"))
+            shippedLocales.set(providers.gradleProperty("sparklab.shippedLocales").get().split(",").map { it.trim() }.filter { it.isNotEmpty() })
         }
         variant.sources.assets?.addGeneratedSourceDirectory(sync, SyncWebContentTask::outputDir)
     }

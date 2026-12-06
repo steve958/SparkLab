@@ -4,7 +4,9 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -41,6 +43,10 @@ abstract class SyncWebContentTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val localesDir: DirectoryProperty
 
+    /** Only these locale folders are shipped (gradle.properties `sparklab.shippedLocales`). */
+    @get:Input
+    abstract val shippedLocales: ListProperty<String>
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -61,7 +67,7 @@ abstract class SyncWebContentTask : DefaultTask() {
                 into("elements")
             }
             from(localesDir) {
-                include("*/translation.json")
+                shippedLocales.get().forEach { include("$it/translation.json") }
                 into("locales")
             }
         }

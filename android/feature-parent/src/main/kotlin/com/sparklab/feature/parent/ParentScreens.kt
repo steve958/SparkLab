@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -145,7 +146,9 @@ private fun ToggleRow(icon: ImageVector, title: String, description: String, che
 
 @Composable
 private fun LanguageCard(onSelect: (String) -> Unit) {
-    val selected = SettingsViewModel.selectedLanguage(LocalConfiguration.current.locales[0])
+    val shipped = stringArrayResource(R.array.shipped_locales).toSet()
+    val languages = APP_LANGUAGES.filter { it.first in shipped }
+    val selected = SettingsViewModel.selectedLanguage(LocalConfiguration.current.locales[0], languages)
     SettingsCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,7 +157,7 @@ private fun LanguageCard(onSelect: (String) -> Unit) {
                 Text(stringResource(R.string.settings_language), fontWeight = FontWeight.Medium)
             }
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (row in APP_LANGUAGES.chunked(2)) {
+                for (row in languages.chunked(2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((tag, label) in row) {
                             val isSelected = tag == selected

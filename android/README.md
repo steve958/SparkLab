@@ -18,13 +18,15 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # Windows Git B
 
 ## The web app is the source of truth
 
+Only the languages in `sparklab.shippedLocales` (`gradle.properties`) are built in: English and Serbian for now. The web's Spanish, French and German files stay where they are.
+
 Android keeps **no copy** of content or translations in `src/`. Every build reads them from the web app (`sparklab.webAppDir` in `gradle.properties`):
 
 | Web source | Android result | Done by |
 |---|---|---|
 | `../public/data/*.json` | assets `data/` → `ContentRepository` | `SyncWebContentTask` (`:content`) |
 | `../public/elements/` (118 PNG cards + manifest) | assets `elements/` → `ElementImages` | `SyncWebContentTask` |
-| `../public/locales/*/translation.json`, UI keys | `R.string.*` in `:core-ui` (`values`, `values-de`, ..., `values-b+sr+Latn`) plus `locales_config.xml` | `GenerateAndroidStringsTask` |
+| `../public/locales/*/translation.json`, UI keys | `R.string.*` in `:core-ui` (`values`, `values-b+sr+Latn`) plus `locales_config.xml` and the `shipped_locales` array | `GenerateAndroidStringsTask` |
 | `../public/locales/*/translation.json`, the `content.*` subtree | assets `locales/` → `ContentLocalizer` (translated mission titles and world names) | `SyncWebContentTask` |
 
 Rules for working with this setup:

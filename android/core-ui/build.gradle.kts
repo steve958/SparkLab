@@ -33,6 +33,7 @@ androidComponents {
         val gen = tasks.register<GenerateAndroidStringsTask>("generate${variant.name.replaceFirstChar(Char::uppercase)}AndroidStrings") {
             localesDir.set(webAppDir.dir("public/locales"))
             baseLocale.set("en")
+            shippedLocales.set(providers.gradleProperty("sparklab.shippedLocales").get().split(",").map { it.trim() }.filter { it.isNotEmpty() })
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateAndroidStringsTask::outputDir)
     }

@@ -69,8 +69,9 @@ android {
         compose = true
     }
     androidResources {
-        // Only ship locales the web app has translations for.
-        localeFilters += listOf("en", "de", "es", "fr", "b+sr+Latn")
+        // Only the shipped languages (sparklab.shippedLocales); i18next "sr-Latn" is Android's "b+sr+Latn".
+        localeFilters += providers.gradleProperty("sparklab.shippedLocales").get().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            .map { tag -> if ('-' in tag) "b+" + tag.replace('-', '+') else tag }
     }
 }
 

@@ -26,7 +26,11 @@ sealed interface SettingsUiState {
     data class Ready(val settings: PlayerSettings) : SettingsUiState
 }
 
-/** The web's language list (settings/page.tsx), endonyms as labels. */
+/**
+ * Every language the web offers (settings/page.tsx), endonyms as labels. The
+ * picker shows only those this build ships (R.array.shipped_locales, from
+ * gradle.properties `sparklab.shippedLocales`).
+ */
 val APP_LANGUAGES = listOf("en" to "English", "es" to "Español", "fr" to "Français", "de" to "Deutsch", "sr-Latn" to "Srpski")
 
 /** Port of the web settings page: per-profile toggles and the app language. */
@@ -68,16 +72,16 @@ class SettingsViewModel @Inject constructor(
 
     companion object {
         /** The language shown as selected: the per-app choice, else the closest match to the device locale. */
-        fun selectedLanguage(deviceLocale: Locale): String {
+        fun selectedLanguage(deviceLocale: Locale, languages: List<Pair<String, String>> = APP_LANGUAGES): String {
             val chosen = AppCompatDelegate.getApplicationLocales().toLanguageTags()
             if (chosen.isNotEmpty()) {
-                APP_LANGUAGES.firstOrNull { it.first.equals(chosen, ignoreCase = true) }?.let { return it.first }
-                if (chosen.startsWith("sr")) return "sr-Latn"
+                languages.firstOrNull { it.first.equals(chosen, ignoreCase = true) }?.let { return it.first }
+                if (chosen.startsWith("sr") && languages.any { it.first == "sr-Latn" }) return "sr-Latn"
             }
             val lang = deviceLocale.language
             return when {
-                lang == "sr" -> "sr-Latn"
-                APP_LANGUAGES.any { it.first == lang } -> lang
+                lang == "sr" && languages.any { it.first == "sr-Latn" } -> "sr-Latn"
+                languages.any { it.first == lang } -> lang
                 else -> "en"
             }
         }

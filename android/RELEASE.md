@@ -14,10 +14,16 @@ change in the code.
 | **Application id** (now the placeholder `com.sparklab.app`) | Can never change after the first upload; it is the app's identity on Play. Use a reverse domain you control, e.g. `com.yourcompany.sparklab`. | `sparklab.applicationId` in `gradle.properties` |
 | **Developer account and operator** (person or company shown on Play) | Play shows it as the publisher; the privacy notice must name the operator and a contact. New *personal* accounts must run a closed test with at least 12 testers for 14 days before production; *organization* accounts skip that. | Play Console; operator/contact into the privacy notice (`src/components/PrivacyPolicy.tsx` and `PrivacyScreen.kt`) |
 | **Where the web app is hosted** | Play needs a public privacy-policy URL. The web app serves it statically at `/privacy/policy`. | Deploy the web app; put `https://<host>/privacy/policy` in Play Console |
-| **Ship Spanish, French and German?** | They are about 31% translated (101 of 321 UI strings, no mission content), so those players see mixed languages. Either finish them or ship English + Serbian only. | Finish `public/locales/{es,fr,de}`, or remove them from `localeFilters` in `app/build.gradle.kts` (the generated `locales_config.xml` follows the locale folders) |
 | **Backups** (now off) | Off is the most private; allowing device-to-device transfer lets progress survive a new phone. | `allowBackup` and `data_extraction_rules.xml` |
 | **Account deletion web link** | Play asks apps with accounts for a deletion path. Ours: in-app **Delete all data**. Confirm with the advisor whether a web link is required for an account that never leaves the device. | Play Console → Data safety |
 | **External privacy review** | The notice is a working version. | `compliance/posture.md` lists the open items |
+
+**Decided:** the app ships **English and Serbian** only (2026-12-06). Spanish,
+French and German stay in the web's `public/locales` but are not built into
+the Android app until they are fully translated (about 31% today). To ship
+one, add its tag to `sparklab.shippedLocales` in `gradle.properties`; the
+strings, `locales_config.xml`, content locales and the Settings picker all
+follow that one setting. Update the store listing's language line too.
 
 ## 2. One-time setup
 
