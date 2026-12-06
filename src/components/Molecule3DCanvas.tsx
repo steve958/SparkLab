@@ -59,6 +59,38 @@ const PRESET_COORDS: Record<string, [number, number, number][]> = {
     [0, 0, 0],
     [1.99, 0, 0],
   ],
+  // The four below used to fall back to atoms on a 1.8 Å line, which
+  // 3Dmol renders as unbonded spheres. The Android viewer mirrors this
+  // table (android/engine/.../chem/Molecule3D.kt; Molecule3DTest reads
+  // this file to keep the two identical).
+  carbon_monoxide: [
+    [0, 0, 0],
+    [1.13, 0, 0],
+  ],
+  // H–O–O–H: O–O 1.47 Å, O–H 0.95 Å, H–O–O ≈ 95°, dihedral ≈ 111°.
+  hydrogen_peroxide: [
+    [-0.08, 0.95, 0],
+    [0, 0, 0],
+    [1.47, 0, 0],
+    [1.55, -0.35, 0.88],
+  ],
+  // Na–O–H, linear in the gas-phase molecule.
+  sodium_hydroxide: [
+    [0, 0, 0],
+    [1.95, 0, 0],
+    [2.92, 0, 0],
+  ],
+  // Staggered ethane: C–C 1.54 Å, C–H 1.09 Å, tetrahedral angles.
+  ethane: [
+    [0, 0, 0],
+    [1.54, 0, 0],
+    [-0.36, 1.03, 0],
+    [-0.36, -0.51, 0.89],
+    [-0.36, -0.51, -0.89],
+    [1.9, 0.51, 0.89],
+    [1.9, -1.03, 0],
+    [1.9, 0.51, -0.89],
+  ],
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
