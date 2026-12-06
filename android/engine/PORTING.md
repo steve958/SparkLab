@@ -1,6 +1,6 @@
 # :engine porting status
 
-Port of the web app's `app/src/engine/` plus the pure logic that the web keeps in UI files.
+Port of the web app's `src/engine/` plus the pure logic that the web keeps in UI files.
 Web function names are kept so the two implementations are easy to compare.
 
 ## Status: complete
@@ -42,26 +42,28 @@ contain the elements their targets need, and that explanation strings exist.
 ## Fixed on both platforms
 
 - Single-target build-molecule missions accepted any known molecule (CO₂ completed "Make Water"). The web now uses `validateTargetMolecule` and the new `game.wrong_molecule` string. Android uses `MissionValidator` → `CheckMessage.WrongMolecule`, which maps to the same generated string.
+- Failed Checks never counted as attempts, so the many-attempts star penalty never applied. Both count them now and keep the count across Reset.
+- Autosaved scenes were never restored. Both restore them on return (scene only, fresh undo history) and delete the save on completion.
+- `mission_abandon` was specified but never recorded. Both record it when a started mission is left unfinished.
+- Keyboard / accessibility "bond to nearest" on the web added a covalent single bond with no checks. It now goes through `planBond` (web `src/engine/bondPlanner.ts`, a port of this module), and the shared `planBond` golden fixtures keep the two identical.
 
 ## Known gaps shared with the web
 
-- `scoreState.attempts` is never incremented, so every completion is scored with attempts = 1 and the many-attempts star penalty never applies. Android copies this so stars match. Fix it on both platforms together if the penalty is wanted.
-- Scenes are autosaved but never restored.
 - Hint text, validator explanations and bond refusals are **English-only** on both platforms. Localizing them means returning string keys plus arguments from both engines; change both together.
 - Graph matching ignores bond types, so an O–O single still "matches" O₂. Bond types are enforced only when bonds are created.
 - `getMaxBonds` uses the largest oxidation state, so nitrogen allows up to 5 bonds.
 
 ## Shared golden fixtures
 
-`app/tests/fixtures/engine/*.json` holds 64 engine cases (bonds, molecules, target molecules,
+`tests/fixtures/engine/*.json` (repo root) holds 73 engine cases (bonds, bond planning, molecules, target molecules,
 multi-molecule scenes, reactions, scoring, atoms, hints and badges) that both apps run against the
 real content in `public/data`:
 
-- web: `app/tests/unit/golden.test.ts` (Vitest; `GOLDEN_PRINT=1` prints actual results)
+- web: `tests/unit/golden.test.ts` (Vitest; `GOLDEN_PRINT=1` prints actual results)
 - Android: `GoldenFixturesTest` (JUnit, parameterized: one test per case)
 
 A rule change mirrored on one platform only fails the other platform's suite. The format and the
-supported functions are in `app/tests/fixtures/engine/README.md`. To cover a new engine function,
+supported functions are in `tests/fixtures/engine/README.md`. To cover a new engine function,
 add a `fn` case to both runners.
 
 `validateTargetMolecule` (single-target mission check) now exists in `chem/Molecule.kt` as on the

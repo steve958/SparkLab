@@ -23,7 +23,8 @@ import kotlin.random.Random
  * components/MissionCompleteConfetti.tsx and its `mission-burst` CSS
  * keyframes. 28 particles fly out 110–240 dp from the centre with the same
  * delays, durations, scale and opacity curve. Draws nothing with reduced
- * motion, like the web. Decorative only (no semantics).
+ * motion, like the web. Drawn over the completion card; decorative only
+ * (no semantics, no input).
  */
 @Composable
 fun MissionConfetti(modifier: Modifier = Modifier) {

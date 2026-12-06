@@ -159,9 +159,9 @@ private fun Li(lead: String?, rest: String) {
 private fun ParentView() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Title("Privacy notice")
-        // ANDROID: version line notes the Android adaptation (web: "Last updated 2026-04-26").
+        // Same version line as the web notice (the Android passages are marked ANDROID below).
         Text(
-            "Working version — pending external legal review. Last updated 2026-04-26 (Android adaptation 2026-12-05).",
+            "Working version — pending external legal review. Last updated 2026-12-06.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -175,7 +175,7 @@ private fun ParentView() {
         Li("Age band", " (8–10 or 11–14) to select the right curriculum.")
         Li("Mission progress", " — stars, attempt counts, completion timestamps, hint usage, mastery quiz answers.")
         Li("Discoveries", " — labels of molecules and atoms the child has built.")
-        Li("Telemetry events", " — predefined event types (mission start/complete, hint use, mastery checks). No free-text. Stored locally only.")
+        Li("Telemetry events", " — predefined event types (mission start/complete, leaving a mission unfinished, hint use, mastery checks). No free-text. Stored locally only.")
 
         H2("What we do not collect")
         Li(null, "Real names, birthdates, addresses, phone numbers, photos, or voice from a child.")
@@ -189,11 +189,11 @@ private fun ParentView() {
         H2("How long we keep it")
         Li("Profile + progress data:", " until you delete it.")
         Li("Telemetry events:", " rolling 90-day window. Oldest events are dropped automatically. You can clear immediately.")
-        Li("Saved scenes (autosave):", " only the active mission's scene; replaced on next save.")
+        Li("Saved scenes (autosave):", " one per unfinished mission, restored when the child returns and deleted when the mission is completed.")
 
         H2("Parent controls")
         Li(null, "The parent dashboard requires email + password to enter (replaces the previous PIN).")
-        Li(null, "You can view, rename, or delete any child profile.")
+        Li(null, "You can view or delete any child profile.")
         // ANDROID: export goes through the system "Save as" dialog instead of a browser download.
         Li(null, "You can export all data as a JSON file, saved wherever you choose.")
         Li(null, "You can delete all data (irreversibly) with a password challenge.")

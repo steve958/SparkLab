@@ -43,9 +43,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -83,12 +85,14 @@ class GameViewModel @Inject constructor(
     private var autosaveJob: Job? = null
 
     /**
-     * Web parity: `scoreState.attempts` is never incremented on the web
-     * (failed checks only go into the hint history), so every completion is
-     * scored with attempts = 1 and the many-attempts star penalty never
-     * applies. Kept identical so stars match across platforms.
+     * Failed Checks in this visit (web scoreState.attempts). Scored as
+     * failedChecks + 1, so calculateScore's many-attempts penalty applies.
+     * Kept across Reset, like the web, so Reset can't dodge the penalty.
      */
-    private val scoreAttempts = 0
+    private var failedChecks = 0
+
+    /** When this mission visit started (for mission_abandon; Reset doesn't restart it). */
+    private var visitStart = System.currentTimeMillis()
 
     /** Guest play keeps progress in memory only (shared across missions via the singleton repository). */
     private val guestProgress get() = gameRepository.guestProgress
@@ -107,6 +111,8 @@ class GameViewModel @Inject constructor(
                 return@launch
             }
             startTime = System.currentTimeMillis()
+            visitStart = startTime
+            failedChecks = 0
             _state.value = GameUiState(
                 loading = false,
                 mission = mission,
@@ -118,6 +124,7 @@ class GameViewModel @Inject constructor(
                 gameRepository.record(
                     TelemetryEvent.MissionStart(GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, mission.worldId, mission.ageBand),
                 )
+                restoreAutosave(p.id, mission.missionId)
             }
         }
     }
@@ -192,6 +199,38 @@ class GameViewModel @Inject constructor(
 
     fun contentOrNull(): ContentBundle? = if (::content.isInitialized) content else null
 
+    /**
+     * Bring back the autosaved scene of an unfinished visit, like the web
+     * (which now restores it too). Only the scene comes back, with a fresh
+     * undo history, and only into an untouched mission.
+     */
+    private suspend fun restoreAutosave(profileId: String, missionId: String) {
+        val saved = gameRepository.loadScene(profileId, missionId)?.scene ?: return
+        if (saved.atoms.isEmpty()) return
+        val s = _state.value
+        if (s.mission?.missionId != missionId || s.history.scene.atoms.isNotEmpty() || s.completion != null) return
+        _state.update { it.copy(history = SceneHistory(scene = saved)) }
+        showFeedback(UiText.Res(R.string.game_restored_scene), FeedbackType.INFO)
+    }
+
+    /** Web mission_abandon: leaving a started, unfinished mission (visits under 2 s don't count). */
+    override fun onCleared() {
+        val s = _state.value
+        val mission = s.mission
+        val p = profile
+        val duration = System.currentTimeMillis() - visitStart
+        if (mission != null && p != null && !s.sandbox && s.completion == null && duration >= ABANDON_MIN_MS) {
+            gameRepository.recordDetached(
+                TelemetryEvent.MissionAbandon(
+                    GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, mission.worldId, mission.ageBand,
+                    attempts = failedChecks,
+                    lastError = s.attempts.lastOrNull()?.outcome?.let(::serialName),
+                    durationMs = duration,
+                ),
+            )
+        }
+    }
+
     // --- Scene editing --------------------------------------------------------
 
     /** Spawns an atom at scene ([x], [y]); [side] is stamped in reaction missions. */
@@ -244,6 +283,35 @@ class GameViewModel @Inject constructor(
                 showFeedback(UiText.Plain(plan.explanation), FeedbackType.ERROR)
             }
         }
+    }
+
+    // --- TalkBack actions (port of the web's keyboard overlay, CanvasAccessibilityOverlay) ---
+
+    /**
+     * Bond [atomId] to the nearest atom within 150 units. Unlike the web
+     * overlay (which adds a covalent single bond with no checks), this goes
+     * through the same planner as two taps, so the chemistry rules, sounds
+     * and feedback all apply.
+     */
+    fun bondToNearest(atomId: String) {
+        val scene = _state.value.history.scene
+        val atom = scene.atom(atomId) ?: return
+        val nearest = scene.atoms.filter { it.id != atomId }
+            .map { it to kotlin.math.hypot(it.x - atom.x, it.y - atom.y) }
+            .filter { it.second < NEAREST_BOND_RANGE }
+            .minByOrNull { it.second }?.first
+        if (nearest == null) {
+            showFeedback(UiText.Res(R.string.android_a11y_no_atom_nearby), FeedbackType.INFO)
+            return
+        }
+        select(atomId)
+        onAtomTap(nearest.id)
+    }
+
+    /** Move an atom by one keyboard step (web: 10 units per arrow press); one undo step, side unchanged. */
+    fun nudgeAtom(atomId: String, dx: Float, dy: Float) {
+        val atom = _state.value.history.scene.atom(atomId) ?: return
+        onAtomMoved(atomId, atom.x + dx, atom.y + dy, atom.side)
     }
 
     fun onBondTap(bondId: String) {
@@ -326,7 +394,8 @@ class GameViewModel @Inject constructor(
 
     /** Web parity: autosave 5 s after the last change, profiles only. (Neither app restores saves yet.) */
     private fun scheduleAutosave() {
-        if (_state.value.sandbox) return
+        // Not in the sandbox, and never after completion (the save is deleted then).
+        if (_state.value.sandbox || _state.value.completion != null || _state.value.quiz != null) return
         val p = profile ?: return
         val missionId = _state.value.mission?.missionId ?: return
         autosaveJob?.cancel()
@@ -391,6 +460,14 @@ class GameViewModel @Inject constructor(
 
     fun dismissCoachmark() = _state.update { it.copy(coachmarkDismissed = true) }
 
+    /** The zoom-tutorial card (web ZoomTutorialCoachmark). Starts dismissed so it never flashes before the stored value loads. */
+    val zoomTutorialDismissed: StateFlow<Boolean> =
+        profileRepository.zoomTutorialDismissed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun dismissZoomTutorial() {
+        viewModelScope.launch { profileRepository.dismissZoomTutorial() }
+    }
+
     private fun analysisContext(mission: Mission, s: GameUiState) =
         AnalysisContext(mission, s.history.scene.atoms, s.history.scene.bonds, content.molecules, content.elements)
 
@@ -405,6 +482,7 @@ class GameViewModel @Inject constructor(
         val result = MissionValidator.check(mission, s.history.scene, content, reactionCenterX = 0f)
         if (!result.passed) {
             val analysis = analyzeAttempt(analysisContext(mission, s))
+            failedChecks++
             _state.update { it.copy(attempts = it.attempts + AttemptRecord(System.currentTimeMillis(), analysis.outcome, analysis.detail)) }
             showFeedback(result.message.toUiText(), FeedbackType.ERROR)
             return
@@ -427,7 +505,7 @@ class GameViewModel @Inject constructor(
     private fun finalize(explanationCorrect: Boolean?, explanationText: String) {
         val s = _state.value
         val mission = s.mission ?: return
-        val calc = calculateScore(true, s.hintsUsed, explanationCorrect, scoreAttempts + 1)
+        val calc = calculateScore(true, s.hintsUsed, explanationCorrect, failedChecks + 1)
         _state.update { it.copy(feedback = null, hint = null, selectedAtomId = null, connectionHints = emptyMap()) }
 
         viewModelScope.launch {
@@ -435,11 +513,14 @@ class GameViewModel @Inject constructor(
             val now = System.currentTimeMillis()
             val previous = if (p != null) gameRepository.missionProgress(p.id, mission.missionId)
             else guestProgress.firstOrNull { it.missionId == mission.missionId }
-            val merged = Progression.mergeCompletion(previous, p?.id ?: GUEST_ID, mission.missionId, calc, scoreAttempts + 1, now)
+            val merged = Progression.mergeCompletion(previous, p?.id ?: GUEST_ID, mission.missionId, calc, failedChecks + 1, now)
 
             val allProgress: List<MissionProgress>
             val newBadges = mutableListOf<com.sparklab.engine.model.BadgeDefinition>()
             if (p != null) {
+                // The autosave was for an unfinished attempt; a finished mission must not come back pre-built.
+                autosaveJob?.cancel()
+                gameRepository.deleteScene(p.id, mission.missionId)
                 gameRepository.saveProgress(merged)
                 // First successful mission graduates the player from onboarding (web finalizeMission).
                 profileRepository.markOnboardingComplete(p.id)
@@ -462,7 +543,7 @@ class GameViewModel @Inject constructor(
                 gameRepository.record(
                     TelemetryEvent.MissionComplete(
                         GameRepository.newEventId(), p.id, now, mission.missionId, mission.worldId, mission.ageBand,
-                        stars = calc.stars, hintsUsed = s.hintsUsed, attempts = scoreAttempts + 1, durationMs = now - startTime,
+                        stars = calc.stars, hintsUsed = s.hintsUsed, attempts = failedChecks + 1, durationMs = now - startTime,
                     ),
                 )
             } else {
@@ -552,3 +633,12 @@ private fun BondType.shortName() = when (this) {
     BondType.COVALENT_DOUBLE -> "double"
     BondType.COVALENT_TRIPLE -> "triple"
 }
+
+/** Web CanvasAccessibilityOverlay: "nearest" means within 150 scene units. */
+internal const val NEAREST_BOND_RANGE = 150f
+
+/** Web CanvasAccessibilityOverlay: one arrow press moves an atom 10 units. */
+internal const val NUDGE_STEP = 10f
+
+/** mission_abandon ignores visits shorter than this, like the web. */
+internal const val ABANDON_MIN_MS = 2_000L

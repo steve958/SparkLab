@@ -56,6 +56,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.window.DialogProperties
@@ -89,6 +91,7 @@ import com.sparklab.engine.model.HintAction
 import com.sparklab.engine.model.MissionObjectiveType
 import com.sparklab.engine.model.SuccessCondition
 import com.sparklab.engine.model.ReactionSide
+import com.sparklab.feature.game.scene.AtomAccessibilityLayer
 import com.sparklab.feature.game.scene.SceneCanvas
 import com.sparklab.feature.game.scene.SceneDecorations
 import com.sparklab.feature.game.scene.SceneRenderer
@@ -100,7 +103,7 @@ import kotlin.random.Random
  * (top bar, element tray, reaction tray + atom ledger, canvas, hint panel,
  * feedback toast, explanation quiz, mission-complete overlay).
  *
- * Not ported yet: zoom-tutorial coachmark, rotate-phone nudge.
+ * Not ported yet: rotate-phone nudge.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -246,6 +249,18 @@ fun GameScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
 
+                AtomAccessibilityLayer(
+                    scene = scene,
+                    elementFor = content::elementBySymbol,
+                    view = view,
+                    selectedAtomId = state.selectedAtomId,
+                    onTap = viewModel::onAtomTap,
+                    onBondNearest = viewModel::bondToNearest,
+                    onNudge = viewModel::nudgeAtom,
+                    onDelete = viewModel::deleteAtom,
+                    nudgeStep = NUDGE_STEP,
+                )
+
                 state.contextMenu?.let { target -> ContextMenu(target, viewModel) }
 
                 state.feedback?.let { feedback ->
@@ -259,6 +274,16 @@ fun GameScreen(
                         onDismiss = viewModel::dismissCoachmark,
                         modifier = Modifier.align(if (empty) Alignment.TopCenter else Alignment.BottomCenter).padding(12.dp),
                     )
+                }
+                // Zoom tutorial (web ZoomTutorialCoachmark): missions only, never on top of the onboarding coachmark.
+                val zoomTutorialDismissed by viewModel.zoomTutorialDismissed.collectAsStateWithLifecycle()
+                if (!state.sandbox && !state.onboarding && !zoomTutorialDismissed) {
+                    LaunchedEffect(Unit) {
+                        // Zooming in is the lesson: once past 1.4× the card has done its job.
+                        snapshotFlow { view.zoom }.first { it >= ZOOM_TUTORIAL_DONE }
+                        viewModel.dismissZoomTutorial()
+                    }
+                    ZoomTutorialCard(viewModel::dismissZoomTutorial, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                 }
                 state.hint?.let { hint ->
                     HintPanel(hint, viewModel::dismissHint, Modifier.align(Alignment.BottomCenter).padding(12.dp))
@@ -537,14 +562,12 @@ private fun CompletionDialog(completion: Completion, worldName: String, onNext: 
         2 -> R.string.missions_star_2
         else -> R.string.missions_star_3
     }
-    // A full-window dialog rather than AlertDialog, so the confetti can burst behind the card (web overlay).
+    // A full-window dialog rather than AlertDialog, so the confetti can burst across the whole screen (web overlay).
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // Only on a win (≥ 1 star), and nothing with reduced motion (MissionConfetti checks), as on the web.
-            if (stars > 0) MissionConfetti(Modifier.fillMaxSize())
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -601,6 +624,9 @@ private fun CompletionDialog(completion: Completion, worldName: String, onNext: 
                     }
                 }
             }
+            // Over the card, as on the web (behind it the card hid most of the burst on phones). Canvas
+            // drawing takes no input, so the buttons stay tappable. Only on a win, and never with reduced motion.
+            if (stars > 0) MissionConfetti(Modifier.fillMaxSize())
         }
     }
 }
@@ -679,3 +705,6 @@ private fun SandboxBar(selectedElement: Element?, onElementInfo: () -> Unit, onS
         }
     }
 }
+
+/** Zoom at which the zoom tutorial counts as learned (web ZOOM_DISMISS_THRESHOLD). */
+private const val ZOOM_TUTORIAL_DONE = 1.4f

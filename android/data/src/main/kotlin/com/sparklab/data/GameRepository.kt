@@ -1,5 +1,6 @@
 package com.sparklab.data
 
+import kotlinx.coroutines.launch
 import com.sparklab.data.db.BadgeAwardEntity
 import com.sparklab.data.db.SaveSlotEntity
 import com.sparklab.data.db.SparkLabDatabase
@@ -53,6 +54,9 @@ class GameRepository(private val db: SparkLabDatabase) {
     suspend fun saveScene(profileId: String, missionId: String, history: SceneHistory, now: Long = System.currentTimeMillis()) {
         db.saves().upsert(SaveSlotEntity(profileId, missionId, json.encodeToString(SceneHistory.serializer(), history), now))
     }
+
+    /** Drop a mission's autosave (after it's completed, so it never comes back pre-built). */
+    suspend fun deleteScene(profileId: String, missionId: String) = db.saves().delete(profileId, missionId)
 
     suspend fun loadScene(profileId: String, missionId: String): SceneHistory? =
         db.saves().get(profileId, missionId)?.let { runCatching { json.decodeFromString(SceneHistory.serializer(), it.historyJson) }.getOrNull() }
@@ -114,6 +118,17 @@ class GameRepository(private val db: SparkLabDatabase) {
             pruneTelemetry(now)
         }
     }
+
+    /**
+     * Record from a place whose own scope is ending (a ViewModel's
+     * onCleared, for mission_abandon): runs on the repository's scope,
+     * which lives as long as the app.
+     */
+    fun recordDetached(event: TelemetryEvent) {
+        detachedScope.launch { runCatching { record(event) } }
+    }
+
+    private val detachedScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     suspend fun eventsSince(profileId: String, since: Long): List<TelemetryEvent> =
         db.telemetry().forProfileSince(profileId, since).map { it.toDomain() }

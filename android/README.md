@@ -1,6 +1,6 @@
 # SparkLab for Android
 
-This is the native Kotlin port of the SparkLab web app in [`../app`](../app). The plan, the reasoning behind it and the phases are in [`../android-port-plan.md`](../android-port-plan.md).
+This is the native Kotlin port of the SparkLab web app, which lives in the parent folder (the root of this repository). The plan, the reasoning behind it and the phases are in [`PORT-PLAN.md`](PORT-PLAN.md).
 
 ## Build and run
 
@@ -10,6 +10,8 @@ Open this folder (`android/`) in Android Studio and run the `app` configuration.
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # Windows Git Bash
 ./gradlew :engine:test          # chemistry engine, golden fixtures, real-content tests (pure JVM, fast)
 ./gradlew :app:assembleDebug    # debug APK → app/build/outputs/apk/debug/
+./gradlew test lintDebug        # every JVM test and Android lint
+./gradlew :feature-game:connectedDebugAndroidTest   # device UI tests (needs an emulator or phone, English UI)
 ```
 
 `local.properties` (the SDK path) is machine-specific and git-ignored.
@@ -20,10 +22,10 @@ Android keeps **no copy** of content or translations in `src/`. Every build read
 
 | Web source | Android result | Done by |
 |---|---|---|
-| `app/public/data/*.json` | assets `data/` → `ContentRepository` | `SyncWebContentTask` (`:content`) |
-| `app/public/elements/` (118 PNG cards + manifest) | assets `elements/` → `ElementImages` | `SyncWebContentTask` |
-| `app/public/locales/*/translation.json`, UI keys | `R.string.*` in `:core-ui` (`values`, `values-de`, ..., `values-b+sr+Latn`) plus `locales_config.xml` | `GenerateAndroidStringsTask` |
-| `app/public/locales/*/translation.json`, the `content.*` subtree | assets `locales/` → `ContentLocalizer` (translated mission titles and world names) | `SyncWebContentTask` |
+| `../public/data/*.json` | assets `data/` → `ContentRepository` | `SyncWebContentTask` (`:content`) |
+| `../public/elements/` (118 PNG cards + manifest) | assets `elements/` → `ElementImages` | `SyncWebContentTask` |
+| `../public/locales/*/translation.json`, UI keys | `R.string.*` in `:core-ui` (`values`, `values-de`, ..., `values-b+sr+Latn`) plus `locales_config.xml` | `GenerateAndroidStringsTask` |
+| `../public/locales/*/translation.json`, the `content.*` subtree | assets `locales/` → `ContentLocalizer` (translated mission titles and world names) | `SyncWebContentTask` |
 
 Rules for working with this setup:
 - To add a mission or element, edit the web JSON. `WebContentTest` in `:engine` fails if the Kotlin models can't read it or a reference is broken.
@@ -70,15 +72,14 @@ Hilt lives only in `:app`. Library modules take their dependencies through const
 - **Privacy notice** (port of `privacy/page.tsx`), with kid and grown-up views. As on the web, the wording is hand-written English. The storage passages are adapted to Android and marked `ANDROID` in the code; they need the same legal review as the web text.
 - **Sandbox** (port of `sandbox/page.tsx`). Like the web, it reuses the mission screen with a synthetic mission that has every element. "Save creation" adds a notebook entry when the bench is a known molecule and records a `sandbox_save` event.
 - An 18-column periodic table.
-- **The game screen** (port of `game/page.tsx` + `GameHUD.tsx`) is fully playable for all four mission types. It has the element tray, side-aware reaction trays with the atom ledger, tap-tap bonding with the upgrade tap, green and red connection-hint rings, drag-to-move with pan and pinch, long-press delete, undo, redo, reset, Check with localized feedback, adaptive hints including "show me", the explanation quiz, and the mission-complete overlay with the next mission. The canvas draws Lewis dots, stability rings, ionic charge pills and the reaction zones. Zooming past 1.6× (pinch, or the mouse wheel on Chromebooks) cross-fades into the web's Bohr view: protons and neutrons in each nucleus, electrons orbiting on shells, and amber electrons shared along covalent bonds or moving across ionic ones (frozen with reduced motion). Selecting an atom shows an element button that opens the element-details sheet (port of `AtomDetailsModal`). Build-molecule missions have "View 3D": a spinning, drag-to-rotate ball-and-stick model of each target molecule, drawn on a Canvas from the web viewer's preset coordinates with 3Dmol's colours and sizes. Winning a mission fires the web's element-coloured confetti burst behind the completion card (none with reduced motion). It plays the web's sound effects at the same moments (atom spawn, bond, ionic bond, error, mission complete with a ding per star, button clicks). Progress, notebook entries, badges, telemetry and autosave are written when a profile is selected. Without one, play runs in guest mode with nothing saved.
+- **The game screen** (port of `game/page.tsx` + `GameHUD.tsx`) is fully playable for all four mission types. It has the element tray, side-aware reaction trays with the atom ledger, tap-tap bonding with the upgrade tap, green and red connection-hint rings, drag-to-move with pan and pinch, long-press delete, undo, redo, reset, Check with localized feedback, adaptive hints including "show me", the explanation quiz, and the mission-complete overlay with the next mission. The canvas draws Lewis dots, stability rings, ionic charge pills and the reaction zones. Zooming past 1.6× (pinch, or the mouse wheel on Chromebooks) cross-fades into the web's Bohr view: protons and neutrons in each nucleus, electrons orbiting on shells, and amber electrons shared along covalent bonds or moving across ionic ones (frozen with reduced motion). Selecting an atom shows an element button that opens the element-details sheet (port of `AtomDetailsModal`). Build-molecule missions have "View 3D": a spinning, drag-to-rotate ball-and-stick model of each target molecule, drawn on a Canvas from the web viewer's preset coordinates with 3Dmol's colours and sizes. Winning a mission fires the web's element-coloured confetti burst over the completion card (none with reduced motion). A corner card (port of `ZoomTutorialCoachmark`) teaches pinch-to-zoom until the player zooms in or dismisses it. TalkBack gets a node over every atom: double-tap acts like a tap, and the actions menu offers bond to nearest, move and delete (the web's keyboard overlay). Leaving a mission unfinished restores its autosave next time. It plays the web's sound effects at the same moments (atom spawn, bond, ionic bond, error, mission complete with a ding per star, button clicks). Progress, notebook entries, badges, telemetry and autosave are written when a profile is selected. Without one, play runs in guest mode with nothing saved.
 - The Room schema for all 9 stores, with schema JSON exported to `data/schemas/`.
-- **The whole chemistry engine is ported**: bonds, molecule and reaction validation, hints, badges, scoring, the bond-upgrade gesture, electron bookkeeping, mission checks and progression rules. There are 175 JVM tests, including playability checks against the real web content and 64 golden cases shared with the web's Vitest suite (`app/tests/fixtures/engine/`). See [`engine/PORTING.md`](engine/PORTING.md).
-- **Sound effects** (`core-ui/.../sound/SoundEffects.kt`, a SoundPool player). The WAVs in `core-ui/src/main/res/raw/` are rendered from the Web Audio recipes in `app/src/lib/audio.ts` by `tools/generate_sfx.py` (needs numpy). Re-run it after changing `audio.ts`.
+- **The whole chemistry engine is ported**: bonds, molecule and reaction validation, hints, badges, scoring, the bond-upgrade gesture, electron bookkeeping, mission checks and progression rules. There are 184 JVM tests, including playability checks against the real web content and 73 golden cases shared with the web's Vitest suite (`../tests/fixtures/engine/`). See [`engine/PORTING.md`](engine/PORTING.md).
+- **Sound effects** (`core-ui/.../sound/SoundEffects.kt`, a SoundPool player). The WAVs in `core-ui/src/main/res/raw/` are rendered from the Web Audio recipes in `../src/lib/audio.ts` by `tools/generate_sfx.py` (needs numpy). Re-run it after changing `audio.ts`.
 
 ## Next steps (Phase B of the plan)
 
-1. Resolve the Android decisions listed in `app/compliance/posture.md` → *Android app*: operator and application id, a hosted privacy-policy URL, the backup policy and Play account deletion.
-2. Add the remaining game-screen pieces: the zoom-tutorial coachmark (the Bohr view it introduces now exists) and per-atom TalkBack nodes.
+1. Resolve the Android decisions listed in `../compliance/posture.md` → *Android app*: operator and application id, a hosted privacy-policy URL, the backup policy and Play account deletion.
 
 ## Known differences from the web
 
@@ -86,11 +87,10 @@ Hilt lives only in `:app`. Library modules take their dependencies through const
 
 - Android lets a child switch back to *Who is playing?* from the Lab Hub (the web has no way back once a profile is chosen) and asks before deleting a profile (the web deletes on one tap). Both reuse existing web strings.
 - The Lab Hub leaves out the web's `/cms` tile; content authoring stays on the web.
-- The High Contrast setting really changes the colours on Android. On the web the toggle is saved but nothing reads it (only the OS-level `prefers-contrast` media query changes colours).
 - The sandbox also has the element-info button (the web sandbox has no bottom bar apart from Save).
 - The canvas zoom range is 0.4–4× (web 0.5–3×), so the Bohr view has more room.
 - The 3D viewer is drawn on a Compose Canvas instead of 3Dmol. It uses the same coordinates, Jmol colours, 0.3 × van der Waals spheres and 0.15 Å sticks, and draws sticks from the bond graph (3Dmol guesses bonds from distances; with the presets the result is the same). Bonds are single sticks, as on the web.
-- Confetti respects SparkLab's own Reduced Motion setting; the web follows the operating system's `prefers-reduced-motion`.
+- Confetti and other motion follow SparkLab's own Reduced Motion setting. The web follows that setting and the operating system's `prefers-reduced-motion`.
 - There is no hover sound (`uiHover`): touch screens have no hover.
 
 - Undo history is stored as typed `SceneCommand`s, so save slots are not byte-compatible with the web's saves.

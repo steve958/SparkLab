@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Serbian (Latin) for strings_android.xml. Other locales fall back to English. -->
+<resources>
+    <string name="android_guest_not_saved">Igraš kao gost: napredak se ne čuva.</string>
+    <string name="android_export_done">Podaci su izvezeni.</string>
+    <string name="android_a11y_bond_nearest">Poveži sa najbližim atomom</string>
+    <string name="android_a11y_no_atom_nearby">Nijedan atom nije dovoljno blizu za vezu.</string>
+    <string name="android_a11y_move_up">Pomeri gore</string>
+    <string name="android_a11y_move_down">Pomeri dole</string>
+    <string name="android_a11y_move_left">Pomeri levo</string>
+    <string name="android_a11y_move_right">Pomeri desno</string>
+</resources>

@@ -14,6 +14,9 @@ import com.sparklab.engine.game.analyzeAttempt
 import com.sparklab.engine.game.calculateScore
 import com.sparklab.engine.game.evaluateBadges
 import com.sparklab.engine.game.generateAdaptiveHint
+import com.sparklab.engine.game.BondPlan
+import com.sparklab.engine.game.planBond
+import com.sparklab.engine.model.SceneState
 import com.sparklab.engine.model.AgeBand
 import com.sparklab.engine.model.AttemptOutcome
 import com.sparklab.engine.model.AttemptRecord
@@ -177,6 +180,17 @@ class GoldenFixturesTest(private val file: String, private val name: String, pri
                 ),
             )
             obj("badgeIds" to earned.map { it.badgeId })
+        }
+        "planBond" -> {
+            val (atoms, bonds) = scene(i)
+            val p = planBond(content.bondRules, content::elementBySymbol, AgeBand.AGES_8_10, SceneState(atoms, bonds), i.str("a"), i.str("b"))
+            val (kind, type, explanation) = when (p) {
+                is BondPlan.Create -> Triple("create", p.bondType, null)
+                is BondPlan.Upgrade -> Triple("upgrade", p.bondType, null)
+                is BondPlan.AlreadyStrongest -> Triple("already-strongest", null, null)
+                is BondPlan.Refused -> Triple("refused", null, p.explanation)
+            }
+            obj("kind" to kind, "bondType" to enumJson(BondType.serializer(), type), "explanation" to explanation)
         }
         else -> error("fixture uses unknown fn \"$fn\"")
     }

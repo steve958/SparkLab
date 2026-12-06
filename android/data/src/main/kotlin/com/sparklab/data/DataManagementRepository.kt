@@ -70,6 +70,7 @@ class DataManagementRepository(
     suspend fun deleteAll() {
         withContext(Dispatchers.IO) { db.clearAllTables() }
         profileRepository.select(null)
+        profileRepository.resetDeviceHints()
         sessions.signOut()
     }
 }

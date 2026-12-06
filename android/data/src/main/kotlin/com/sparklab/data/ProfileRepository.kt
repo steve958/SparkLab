@@ -1,6 +1,7 @@
 package com.sparklab.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -24,6 +25,7 @@ class ProfileRepository(
     private val db: SparkLabDatabase,
 ) {
     private val selectedKey = stringPreferencesKey("selected_profile")
+    private val zoomTutorialKey = booleanPreferencesKey("zoom_tutorial_dismissed")
 
     val profiles: Flow<List<PlayerProfile>> = db.profiles().observeAll().map { list -> list.map { it.toDomain() } }
 
@@ -39,6 +41,22 @@ class ProfileRepository(
         context.sessionStore.edit { prefs ->
             if (profileId == null) prefs.remove(selectedKey) else prefs[selectedKey] = profileId
         }
+    }
+
+    /**
+     * The zoom-tutorial card was dismissed (tapped away or the player zoomed
+     * in). Device-wide, like the web's localStorage key
+     * `sparklab_zoom_tutorial_dismissed`.
+     */
+    val zoomTutorialDismissed: Flow<Boolean> = context.sessionStore.data.map { it[zoomTutorialKey] == true }
+
+    suspend fun dismissZoomTutorial() {
+        context.sessionStore.edit { it[zoomTutorialKey] = true }
+    }
+
+    /** Forget device-wide hints (used by "delete all data"). */
+    suspend fun resetDeviceHints() {
+        context.sessionStore.edit { it.remove(zoomTutorialKey) }
     }
 
     suspend fun save(profile: PlayerProfile) = db.profiles().upsert(profile.toEntity())

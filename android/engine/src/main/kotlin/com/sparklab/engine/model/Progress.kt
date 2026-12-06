@@ -141,6 +141,22 @@ sealed interface TelemetryEvent {
         val durationMs: Long,
     ) : TelemetryEvent
 
+    /** Left a started mission without completing it (churn points). */
+    @Serializable @SerialName("mission_abandon")
+    data class MissionAbandon(
+        override val id: String,
+        override val profileId: String,
+        override val ts: Long,
+        val missionId: String,
+        val worldId: String,
+        val ageBand: AgeBand,
+        /** Failed Checks so far. */
+        val attempts: Int,
+        /** Outcome of the last failed Check (an AttemptOutcome serial name), never free text. */
+        val lastError: String?,
+        val durationMs: Long,
+    ) : TelemetryEvent
+
     @Serializable @SerialName("hint_used")
     data class HintUsed(
         override val id: String,

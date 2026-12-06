@@ -36,7 +36,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
@@ -122,8 +124,9 @@ data class SceneDecorations(
  * and hint rings, atom bodies, nuclei, shells, stability rings + Lewis
  * dots + charge pills.
  *
- * Not ported yet: mouse-hover bond preview, keyboard nudge,
- * per-atom TalkBack nodes.
+ * TalkBack: [AtomAccessibilityLayer] puts a node over each atom.
+ *
+ * Not ported yet: mouse-hover bond preview, hardware-keyboard nudge.
  */
 @Composable
 fun SceneCanvas(
@@ -201,7 +204,11 @@ fun SceneCanvas(
             // Panned or zoomed atoms must not paint over the element tray or bottom bar.
             .clipToBounds()
             .onSizeChanged { view.size = it }
-            .semantics { if (contentDescription.isNotEmpty()) this.contentDescription = contentDescription }
+            .semantics {
+                if (contentDescription.isNotEmpty()) this.contentDescription = contentDescription
+                // Announce "Scene has N atoms and M bonds." when it changes, like the web's live region.
+                liveRegion = LiveRegionMode.Polite
+            }
             .pointerInput(Unit) {
                 // Wheel zoom anchored to the pointer, like the web's wheel handler (deltaY × 0.001 ≈ 0.1 per notch).
                 awaitPointerEventScope {
