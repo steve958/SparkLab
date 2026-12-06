@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useEffect, useState } from "react";
+import { prefersReducedMotion } from "@/lib/displaySettings";
 
 // Chemistry-flavored particle burst that fires when the mission
 // complete overlay opens. Uses element-category colors so the burst
 // reads as "atoms of all kinds celebrating" rather than generic
 // confetti — ties the celebration back to what the player just did.
-// Honors prefers-reduced-motion (renders nothing in that case so
+// Honors prefers-reduced-motion and the in-app Reduced Motion setting
+// (renders nothing in that case so
 // vestibular-sensitive players don't get a sudden burst).
 const PARTICLE_COLORS = [
   "#ef4444", // oxygen / alkali (red)
@@ -57,8 +59,9 @@ export default function MissionCompleteConfetti() {
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(mq.matches);
-    const listener = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
+    // OS preference or the in-app Reduced Motion setting.
+    setReduceMotion(prefersReducedMotion());
+    const listener = () => setReduceMotion(prefersReducedMotion());
     mq.addEventListener("change", listener);
     return () => mq.removeEventListener("change", listener);
   }, []);
@@ -67,7 +70,7 @@ export default function MissionCompleteConfetti() {
 
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center z-10"
+      className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center z-20"
       aria-hidden
     >
       {particles.map((p) => (

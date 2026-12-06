@@ -56,7 +56,7 @@ All event types are predefined; no free-text fields. Events stored locally only.
 |---|---|---|
 | `mission_start` | `missionId`, `worldId`, `ageBand`, `timestamp` | Engagement / drop-off |
 | `mission_complete` | `missionId`, `worldId`, `ageBand`, `stars`, `hintsUsed`, `attempts`, `durationMs` | Mastery + difficulty |
-| `mission_abandon` *(specified, not implemented in either app)* | `missionId`, `worldId`, `ageBand`, `attempts`, `lastError`, `durationMs` | Churn-point analysis |
+| `mission_abandon` (both apps; visits under 2 s ignored, `lastError` is an attempt-outcome enum) | `missionId`, `worldId`, `ageBand`, `attempts`, `lastError`, `durationMs` | Churn-point analysis |
 | `hint_used` | `missionId`, `tier`, `outcome` | Hint effectiveness |
 | `mastery_check` | `worldId`, `phase`, `correctCount`, `totalCount` | Pre/post lift |
 | `sandbox_save` | `moleculeId` (or null), `atomCount` | Sandbox engagement |
@@ -67,14 +67,14 @@ Profile id is included internally to scope events; no derived identifiers outsid
 
 - **Profile data:** kept until the parent triggers Delete from the parent dashboard.
 - **Telemetry events:** rolling 90-day window, oldest first. Parent can clear immediately at any time.
-- **Saved scenes (autosave):** kept for the active mission only; replaced on next save.
+- **Saved scenes (autosave):** one per unfinished mission; restored when the child returns, deleted when the mission is completed.
 - **Server-side:** none until cloud sync ships.
 
 ### Parent controls (Phase 3 surface)
 
 The parent dashboard (formerly PIN-gated, now email/password-gated) exposes:
 
-- **Profile list** — view, rename, delete each child profile.
+- **Profile list** — view and delete each child profile.
 - **Per-profile data view** — progress, discoveries, badges, mastery results.
 - **Telemetry view** — summary of recent events, retention setting.
 - **Export all data** — JSON download, all tables for the parent's profiles.
@@ -212,9 +212,8 @@ The child view is identical to the web. The grown-up view is identical except th
 2. **Export:** the file is saved wherever the parent chooses.
 3. **Changes:** new wording arrives with an app update.
 
-All three need advisor review. Known inaccuracy on **both** platforms: the notice and this document say
-parents can "rename" a child profile, but neither app has a rename feature. Remove the claim or build the
-feature before review.
+All three need advisor review. (The notice used to promise that parents can "rename" a child
+profile, which neither app supports; the claim was removed on both platforms on 2026-12-06.)
 
 ### Decisions pending (Android-specific)
 
@@ -222,7 +221,6 @@ feature before review.
 2. **Android backup:** keep backups off (current, most private), or allow encrypted device-to-device transfer so a child's progress survives a new phone. Needs a privacy call; the setting is in `data_extraction_rules.xml`.
 3. **Play's account-deletion requirement:** apps that create accounts must offer in-app deletion (✅ Delete all data) and usually a web link for deletion requests. Confirm with the advisor whether the web-link part applies to a parent account that never leaves the device.
 4. **Export warning:** should the export flow warn the parent that the file contains children's names and leaves the app? Currently only the notice mentions it.
-5. **`mission_abandon`:** specified in the telemetry table above but implemented in neither app. Implement it on both platforms or remove it from the schema.
 
 ### Implementation status (Android)
 

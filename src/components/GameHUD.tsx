@@ -818,9 +818,6 @@ export default function GameHUD({ content }: GameHUDProps) {
       {/* Mission complete overlay */}
       {isMissionComplete && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-20">
-          {/* Particle burst — only on actual wins (≥1 star), skipped
-              for reduced-motion users by the component itself. */}
-          {scoreState.stars > 0 && <MissionCompleteConfetti />}
           <div className="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl relative z-10">
             {/* Achievement badge: first-clear / new-best / mastered.
                 Hidden when replaying a same-or-worse run. */}
@@ -921,6 +918,11 @@ export default function GameHUD({ content }: GameHUDProps) {
               </button>
             </div>
           </div>
+          {/* Particle burst — only on actual wins (≥1 star), skipped
+              for reduced-motion users by the component itself. Drawn
+              over the card (it ignores pointer events): behind it, the
+              card hid most of the burst on phones. */}
+          {scoreState.stars > 0 && <MissionCompleteConfetti />}
         </div>
       )}
 

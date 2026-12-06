@@ -127,7 +127,7 @@ function ParentView() {
         </h1>
       </div>
       <p className="text-sm text-slate-500 mt-1">
-        Working version — pending external legal review. Last updated 2026-04-26.
+        Working version — pending external legal review. Last updated 2026-12-06.
       </p>
 
       <h2 className="mt-6">What SparkLab is</h2>
@@ -149,7 +149,7 @@ function ParentView() {
         <li><strong>Age band</strong> (8–10 or 11–14) to select the right curriculum.</li>
         <li><strong>Mission progress</strong> — stars, attempt counts, completion timestamps, hint usage, mastery quiz answers.</li>
         <li><strong>Discoveries</strong> — labels of molecules and atoms the child has built.</li>
-        <li><strong>Telemetry events</strong> — predefined event types (mission start/complete, hint use, mastery checks). No free-text. Stored locally only.</li>
+        <li><strong>Telemetry events</strong> — predefined event types (mission start/complete, leaving a mission unfinished, hint use, mastery checks). No free-text. Stored locally only.</li>
       </ul>
 
       <h2 className="mt-6">What we do not collect</h2>
@@ -171,13 +171,13 @@ function ParentView() {
       <ul>
         <li><strong>Profile + progress data:</strong> until you delete it.</li>
         <li><strong>Telemetry events:</strong> rolling 90-day window. Oldest events are dropped automatically. You can clear immediately.</li>
-        <li><strong>Saved scenes (autosave):</strong> only the active mission&apos;s scene; replaced on next save.</li>
+        <li><strong>Saved scenes (autosave):</strong> one per unfinished mission, restored when the child returns and deleted when the mission is completed.</li>
       </ul>
 
       <h2 className="mt-6">Parent controls</h2>
       <ul>
         <li>The parent dashboard requires email + password to enter (replaces the previous PIN).</li>
-        <li>You can view, rename, or delete any child profile.</li>
+        <li>You can view or delete any child profile.</li>
         <li>You can export all data as a JSON file.</li>
         <li>You can delete all data (irreversibly) with a password challenge.</li>
       </ul>

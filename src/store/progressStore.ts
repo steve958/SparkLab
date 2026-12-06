@@ -26,6 +26,7 @@ import {
   saveMasteryResult,
 } from "@/lib/db";
 import { audio } from "@/lib/audio";
+import { applyDisplaySettings } from "@/lib/displaySettings";
 
 const SELECTED_PROFILE_KEY = "sparklab_selected_profile";
 
@@ -122,6 +123,7 @@ export const useProgressStore = create<ProgressStore>((set, get) => ({
     const current = get().currentProfile;
     if (current?.id === profileId) {
       set({ currentProfile: null, progress: [], settings: null });
+      applyDisplaySettings(null);
       writeSelectedProfileId(null);
     }
     await get().loadProfiles();
@@ -159,6 +161,7 @@ export const useProgressStore = create<ProgressStore>((set, get) => ({
       set({ settings });
       audio.setEnabled(settings.soundEnabled);
       audio.setReducedMotion(settings.reducedMotion);
+      applyDisplaySettings(settings);
     } else {
       const defaultSettings: PlayerSettings = {
         profileId,
@@ -171,12 +174,14 @@ export const useProgressStore = create<ProgressStore>((set, get) => ({
       set({ settings: defaultSettings });
       audio.setEnabled(true);
       audio.setReducedMotion(false);
+      applyDisplaySettings(defaultSettings);
     }
   },
 
   updateSettings: async (settings) => {
     await saveSettings(settings);
     set({ settings });
+    applyDisplaySettings(settings);
   },
 
   setAdultSession: (session) => set({ adultSession: session }),

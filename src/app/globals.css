@@ -82,6 +82,17 @@ body {
   }
 }
 
+/* The in-app Reduced Motion setting (html.reduce-motion, set by
+   lib/displaySettings.ts) does the same as the OS preference above. */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* High contrast mode support */
 @media (prefers-contrast: high) {
   :root {
@@ -90,6 +101,26 @@ body {
     --primary: #0000ee;
     --focus-ring: #000000;
   }
+}
+
+/* The in-app High Contrast setting (html.high-contrast). Same palette as
+   the OS preference, plus darker secondary text and borders, which the
+   UI draws in light slate shades that fall below 4.5:1 for some kids. */
+html.high-contrast {
+  --background: #ffffff;
+  --foreground: #000000;
+  --primary: #0000ee;
+  --focus-ring: #000000;
+}
+html.high-contrast .text-slate-400,
+html.high-contrast .text-slate-500,
+html.high-contrast .text-slate-600 {
+  color: #0f172a;
+}
+html.high-contrast .border-slate-100,
+html.high-contrast .border-slate-200,
+html.high-contrast .border-slate-300 {
+  border-color: #334155;
 }
 
 /* Touch-friendly sizing */

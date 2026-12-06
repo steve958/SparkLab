@@ -180,6 +180,26 @@ describe("gameStore", () => {
     expect(after.currentMission?.missionId).toBe(mission.missionId);
   });
 
+  it("a failed Check counts as a scored attempt", () => {
+    const s = useGameStore.getState();
+    expect(s.scoreState.attempts).toBe(0);
+    s.recordAttempt("missing-element", "O:1");
+    s.recordAttempt("unbonded-atoms");
+    const after = useGameStore.getState();
+    expect(after.scoreState.attempts).toBe(2);
+    expect(after.hintState.attempts.map((a) => a.outcome)).toEqual([
+      "missing-element",
+      "unbonded-atoms",
+    ]);
+  });
+
+  it("resetScene keeps the failed-attempt count (no way around the penalty)", () => {
+    const s = useGameStore.getState();
+    s.recordAttempt("no-atoms");
+    s.resetScene();
+    expect(useGameStore.getState().scoreState.attempts).toBe(1);
+  });
+
   it("selecting an atom clears any bond selection (and vice versa)", () => {
     const s = useGameStore.getState();
     s.addAtom(atom("a1"));

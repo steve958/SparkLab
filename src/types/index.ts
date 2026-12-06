@@ -399,6 +399,7 @@ export interface MasteryCheckResult {
 export type TelemetryEventKind =
   | "mission_start"
   | "mission_complete"
+  | "mission_abandon"
   | "hint_used"
   | "mastery_check"
   | "sandbox_save";
@@ -436,6 +437,18 @@ export type TelemetryEvent =
       stars: number;
       hintsUsed: number;
       attempts: number;
+      durationMs: number;
+    })
+  | (TelemetryEventBase & {
+      // Left a started mission without completing it (churn points).
+      kind: "mission_abandon";
+      missionId: string;
+      worldId: string;
+      ageBand: AgeBand;
+      // Failed Checks so far.
+      attempts: number;
+      // Outcome of the last failed Check (an enum, never free text).
+      lastError: AttemptOutcome | null;
       durationMs: number;
     })
   | (TelemetryEventBase & {

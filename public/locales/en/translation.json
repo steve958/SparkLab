@@ -136,7 +136,8 @@
     "reaction_not_found": "Reaction not found in content.",
     "checking": "Checking...",
     "great_job": "Great job!",
-    "wrong_molecule": "You built {{built}}, but this mission needs {{target}}."
+    "wrong_molecule": "You built {{built}}, but this mission needs {{target}}.",
+    "restored_scene": "Welcome back! Your last build is still here."
   },
   "feedback": {
     "valid_bond": "Nice! That bond works.",
@@ -327,7 +328,8 @@
     "scene_summary": "Scene has {{atoms}} atoms and {{bonds}} bonds.",
     "atom_navigation": "Atom navigation. Use Tab to move between atoms, arrow keys to move the selected atom, Enter to bond to nearest, Delete to remove.",
     "atom_count": "Atoms ({{count}})",
-    "atom_aria": "{{name}} atom. Position {{x}}, {{y}}. {{count}} bonds.",
+    "atom_aria_one": "{{name}} atom. Position {{x}}, {{y}}. {{count}} bond.",
+    "atom_aria_other": "{{name}} atom. Position {{x}}, {{y}}. {{count}} bonds.",
     "bonds_one": "1 bond",
     "bonds_other": "{{count}} bonds"
   },

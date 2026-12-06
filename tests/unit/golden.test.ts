@@ -16,6 +16,7 @@ import { validateReactionMission } from "@/engine/reaction";
 import { calculateScore } from "@/engine/scoring";
 import { analyzeAttempt, generateAdaptiveHint } from "@/engine/hints";
 import { evaluateBadges } from "@/engine/badges";
+import { planBond } from "@/engine/bondPlanner";
 import type {
   AttemptOutcome,
   BadgeDefinition,
@@ -137,6 +138,15 @@ function run(c: GoldenCase): Record<string, unknown> {
         alreadyEarned: (i.alreadyEarned as string[]).map((badgeId) => ({ profileId: "p", badgeId, earnedAt: 0 })),
       });
       return { badgeIds: earned.map((b) => b.badgeId) };
+    }
+    case "planBond": {
+      const s = scene(i.scene);
+      const p = planBond(bondRules, elements, "8-10", s, i.a, i.b);
+      return {
+        kind: p.kind,
+        bondType: p.kind === "create" || p.kind === "upgrade" ? p.bondType : null,
+        explanation: p.kind === "refused" ? p.explanation : null,
+      };
     }
     default:
       throw new Error(`fixture uses unknown fn "${c.fn}"`);

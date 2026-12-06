@@ -449,6 +449,13 @@ export const useGameStore = create<GameStore>((set) => ({
           { timestamp: Date.now(), outcome, detail },
         ],
       },
+      // A failed Check is also a scored attempt. This counter used to stay
+      // at 0, so calculateScore's many-attempts penalty could never apply
+      // and progress / telemetry always reported 1 attempt.
+      scoreState: {
+        ...state.scoreState,
+        attempts: state.scoreState.attempts + 1,
+      },
     })),
 
   showFeedback: (message, type) => {
@@ -481,13 +488,18 @@ export const useGameStore = create<GameStore>((set) => ({
   dismissExplanation: () => set({ showExplanation: false }),
 
   resetScene: () =>
-    set(() => ({
+    set((state) => ({
       scene: createEmptyScene(),
       undoStack: [],
       redoStack: [],
       selectedAtomId: null,
       selectedBondId: null,
       isMissionComplete: false,
-      scoreState: createInitialScoreState(),
+      // Fresh timer, but failed attempts still count: Reset must not be
+      // a way around the attempts penalty.
+      scoreState: {
+        ...createInitialScoreState(),
+        attempts: state.scoreState.attempts,
+      },
     })),
 }));

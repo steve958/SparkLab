@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
 import { loadContent, clearContentCache, type ContentBundle, getString } from "@/data/loader";
 import { useGameStore } from "@/store/gameStore";
 import { useProgressStore } from "@/store/progressStore";
-import { saveSlot, saveMissionProgress } from "@/lib/db";
+import { saveSlot, saveMissionProgress, getSaveSlot, deleteSaveSlot } from "@/lib/db";
 import { validateTargetMolecule, validateSceneMolecules } from "@/engine/molecule";
 import { validateReactionMission } from "@/engine/reaction";
-import { validateBond } from "@/engine/bond";
 import { nudgePosition, findNearestAtom } from "@/engine/interaction";
 import { calculateScore } from "@/engine/scoring";
 import { analyzeAttempt } from "@/engine/hints";
@@ -23,8 +22,9 @@ import OnboardingCoachmark from "@/components/OnboardingCoachmark";
 import ZoomTutorialCoachmark from "@/components/ZoomTutorialCoachmark";
 import AtomSpinner from "@/components/AtomSpinner";
 import { goBackOr } from "@/lib/navigation";
+import { connectAtoms } from "@/game/bondActions";
 import { ArrowRight } from "lucide-react";
-import type { ExplanationQuiz, SceneAtom, SceneBond } from "@/types";
+import type { ExplanationQuiz, SceneAtom } from "@/types";
 
 const PixiApp = dynamic(() => import("@/game/PixiApp"), { ssr: false });
 
@@ -49,13 +49,13 @@ export default function GamePage() {
   const reactionMode = useGameStore((s) => s.reactionMode);
   const initMission = useGameStore((s) => s.initMission);
   const addAtom = useGameStore((s) => s.addAtom);
-  const addBond = useGameStore((s) => s.addBond);
   const removeAtom = useGameStore((s) => s.removeAtom);
   const moveAtom = useGameStore((s) => s.moveAtom);
   const setSelectedAtom = useGameStore((s) => s.setSelectedAtom);
   const showFeedback = useGameStore((s) => s.showFeedback);
   const completeMission = useGameStore((s) => s.completeMission);
   const recordAttempt = useGameStore((s) => s.recordAttempt);
+  const isMissionComplete = useGameStore((s) => s.isMissionComplete);
 
   const [content, setContent] = useState<ContentBundle | null>(null);
   const [contentError, setContentError] = useState<Error | null>(null);
@@ -77,6 +77,10 @@ export default function GamePage() {
       completeMission(calc.stars, explanationCorrect);
 
       if (currentProfile) {
+        // The autosave was for an unfinished attempt; a finished mission
+        // must not come back pre-built on the next visit.
+        await deleteSaveSlot(currentProfile.id, mission.missionId).catch(() => {});
+
         // Merge against any existing progress record for this mission
         // so a replay can never *demote* the player. Without this, a
         // 3-star clear followed by a replay using hints (which scores
@@ -495,9 +499,68 @@ export default function GamePage() {
     }).catch(() => {});
   }, [mission?.missionId, currentProfile?.id]);
 
-  // Autosave
+  // Restore the autosave once per mission visit. Autosave has always been
+  // written but was never read back, so leaving mid-mission lost the build.
+  // Only restores into an untouched, unfinished mission.
+  const restoredFor = useRef<string | null>(null);
   useEffect(() => {
     if (!currentProfile || !mission) return;
+    const key = `${currentProfile.id}:${mission.missionId}`;
+    if (restoredFor.current === key) return;
+    restoredFor.current = key;
+    void getSaveSlot(currentProfile.id, mission.missionId)
+      .then((slot) => {
+        if (!slot || slot.sceneState.atoms.length === 0) return;
+        const state = useGameStore.getState();
+        if (
+          state.currentMission?.missionId !== mission.missionId ||
+          state.scene.atoms.length > 0 ||
+          state.isMissionComplete
+        ) {
+          return;
+        }
+        initMission(mission, slot.sceneState);
+        showFeedback(t("game.restored_scene"), "info");
+      })
+      .catch(() => {});
+  }, [currentProfile, mission, initMission, showFeedback, t]);
+
+  // Telemetry: mission_abandon when the player leaves a started mission
+  // without finishing it (navigating away, switching mission, closing the
+  // tab). Visits under 2 s are ignored; that also filters React's
+  // development-mode double mount.
+  useEffect(() => {
+    if (!mission || !currentProfile) return;
+    const startedAt = Date.now();
+    let sent = false;
+    const report = () => {
+      if (sent) return;
+      const state = useGameStore.getState();
+      const durationMs = Date.now() - startedAt;
+      if (state.isMissionComplete || durationMs < 2000) return;
+      sent = true;
+      const last = state.hintState.attempts[state.hintState.attempts.length - 1];
+      void recordEvent({
+        profileId: currentProfile.id,
+        kind: "mission_abandon",
+        missionId: mission.missionId,
+        worldId: mission.worldId,
+        ageBand: mission.ageBand,
+        attempts: state.scoreState.attempts,
+        lastError: last?.outcome ?? null,
+        durationMs,
+      }).catch(() => {});
+    };
+    window.addEventListener("pagehide", report);
+    return () => {
+      window.removeEventListener("pagehide", report);
+      report();
+    };
+  }, [mission, currentProfile]);
+
+  // Autosave
+  useEffect(() => {
+    if (!currentProfile || !mission || isMissionComplete) return;
     const timer = setTimeout(() => {
       saveSlot({
         profileId: currentProfile.id,
@@ -509,7 +572,7 @@ export default function GamePage() {
       });
     }, 5000);
     return () => clearTimeout(timer);
-  }, [scene, currentProfile, mission]);
+  }, [scene, currentProfile, mission, isMissionComplete]);
 
   // Keyboard accessibility: full canvas control
   useEffect(() => {
@@ -560,20 +623,14 @@ export default function GamePage() {
 
         const nearest = findNearestAtom(selectedAtom, state.scene.atoms, 150);
 
-        if (nearest) {
-          const bond: SceneBond = {
-            id: crypto.randomUUID(),
-            atomAId: selectedId,
-            atomBId: nearest.id,
-            bondType: "covalent-single",
-          };
-          addBond(bond);
-        }
+        // Same rules as tapping the two atoms (this used to add a
+        // covalent single bond with no checks).
+        if (nearest && content) connectAtoms(content, selectedId, nearest.id);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [addBond, moveAtom, removeAtom, setSelectedAtom]);
+  }, [content, moveAtom, removeAtom, setSelectedAtom]);
 
   if (!currentProfile) return null;
   if (contentError) {

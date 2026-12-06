@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/displaySettings";
 import type { Molecule, Element } from "@/types";
 
 interface Molecule3DCanvasProps {
@@ -158,9 +159,8 @@ export default function Molecule3DCanvas({
       // of the default rate, 0.5 is a gentle slow turn that lets
       // the geometry register without feeling busy. Wrapped in try
       // so an older bundle without the spin method just no-ops.
-      const reduceMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // OS preference or the in-app Reduced Motion setting.
+      const reduceMotion = prefersReducedMotion();
       if (!reduceMotion && typeof viewer.spin === "function") {
         try {
           viewer.spin("y", 0.5);

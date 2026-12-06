@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useEffect, useState } from "react";
+import { prefersReducedMotion } from "@/lib/displaySettings";
 
 // Ambient atmosphere layer for the home screen and the world map.
 // Renders a small constellation of soft, faintly-tinted "atoms"
@@ -81,8 +82,9 @@ export default function AmbientAtoms({ count = 12, seed = 42 }: AmbientAtomsProp
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(mq.matches);
-    const listener = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
+    // OS preference or the in-app Reduced Motion setting.
+    setReduceMotion(prefersReducedMotion());
+    const listener = () => setReduceMotion(prefersReducedMotion());
     mq.addEventListener("change", listener);
     return () => mq.removeEventListener("change", listener);
   }, []);

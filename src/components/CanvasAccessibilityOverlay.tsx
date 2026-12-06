@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useGameStore } from "@/store/gameStore";
 import { getElementBySymbol } from "@/data/loader";
 import type { ContentBundle } from "@/data/loader";
+import { connectAtoms } from "@/game/bondActions";
 
 interface CanvasAccessibilityOverlayProps {
   content: ContentBundle;
@@ -19,7 +20,6 @@ export default function CanvasAccessibilityOverlay({
   const setSelectedAtom = useGameStore((s) => s.setSelectedAtom);
   const moveAtom = useGameStore((s) => s.moveAtom);
   const removeAtom = useGameStore((s) => s.removeAtom);
-  const addBond = useGameStore((s) => s.addBond);
 
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -61,16 +61,11 @@ export default function CanvasAccessibilityOverlay({
         }
       }
 
-      if (nearest) {
-        addBond({
-          id: crypto.randomUUID(),
-          atomAId: atomId,
-          atomBId: nearest.id,
-          bondType: "covalent-single",
-        });
-      }
+      // Same rules as tapping the two atoms (this used to add a covalent
+      // single bond with no checks).
+      if (nearest) connectAtoms(content, atomId, nearest.id);
     },
-    [scene.atoms, addBond]
+    [scene.atoms, content]
   );
 
   if (scene.atoms.length === 0) return null;

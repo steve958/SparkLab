@@ -124,6 +124,13 @@ export async function saveSlot(slot: SaveSlot): Promise<void> {
   await db.saves.put(slot);
 }
 
+export async function deleteSaveSlot(
+  profileId: string,
+  missionId: string
+): Promise<void> {
+  await db.saves.delete([profileId, missionId]);
+}
+
 export async function getSettings(
   profileId: string
 ): Promise<PlayerSettings | undefined> {

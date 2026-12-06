@@ -39,4 +39,5 @@ to the element's atomic number (a neutral atom), neutrons to 0.
 | `buildAtom` | `protons`, `neutrons`, `electrons` | `symbol`, `charge`, `massNumber`, `isValid` |
 | `analyzeAttempt` | `missionId`, `scene` | `outcome`, `detail`, `highlightAtomIds` |
 | `generateAdaptiveHint` | `missionId`, `scene`, `hintsUsed`, `attempts` (outcomes) | `tier`, `action`, `text` |
+| `planBond` | `a`, `b` (atom ids), `scene` | `kind` (`create`, `upgrade`, `already-strongest`, `refused`), `bondType`, `explanation` |
 | `evaluateBadges` | `justCompleted`, `starsEarned`, `hintsUsed`, `matchedMoleculeId`, `progress` (`[missionId, stars]`), `alreadyEarned` | `badgeIds` |

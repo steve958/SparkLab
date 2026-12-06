@@ -599,6 +599,8 @@ function ProfileActivityCard({
     const counts = {
       mission_start: 0,
       mission_complete: 0,
+      // Recorded for churn analysis; not shown on the activity card.
+      mission_abandon: 0,
       hint_used: 0,
       mastery_check: 0,
       sandbox_save: 0,

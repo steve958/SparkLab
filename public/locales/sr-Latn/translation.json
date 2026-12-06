@@ -136,7 +136,8 @@
     "reaction_not_found": "Reakcija nije pronađena u sadržaju.",
     "checking": "Proveravam...",
     "great_job": "Bravo!",
-    "wrong_molecule": "To je {{built}}, ali ovaj zadatak traži {{target}}."
+    "wrong_molecule": "To je {{built}}, ali ovaj zadatak traži {{target}}.",
+    "restored_scene": "Evo te ponovo! Tvoja poslednja gradnja je i dalje tu."
   },
   "feedback": {
     "valid_bond": "Odlično! Ta veza radi.",
@@ -327,8 +328,11 @@
     "scene_summary": "Scena ima {{atoms}} atoma i {{bonds}} veza.",
     "atom_navigation": "Navigacija atomima. Koristi Tab za prebacivanje između atoma, strelice za pomeranje izabranog atoma, Enter za vezu sa najbližim, Delete za uklanjanje.",
     "atom_count": "Atomi ({{count}})",
-    "atom_aria": "Atom {{name}}. Pozicija {{x}}, {{y}}. {{count}} veza.",
+    "atom_aria_one": "Atom {{name}}. Pozicija {{x}}, {{y}}. {{count}} veza.",
+    "atom_aria_few": "Atom {{name}}. Pozicija {{x}}, {{y}}. {{count}} veze.",
+    "atom_aria_other": "Atom {{name}}. Pozicija {{x}}, {{y}}. {{count}} veza.",
     "bonds_one": "1 veza",
+    "bonds_few": "{{count}} veze",
     "bonds_other": "{{count}} veza"
   },
   "explanation_quiz": {
