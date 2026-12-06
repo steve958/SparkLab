@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+build/
+# …but not the buildSrc source package that happens to be called "build".
+!/buildSrc/src/main/kotlin/com/sparklab/build/
+/captures
+.externalNativeBuild
+.cxx
+*.keystore
+!debug.keystore

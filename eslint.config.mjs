@@ -11,7 +11,10 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "dist/**",
     "next-env.d.ts",
+    // The native Android app (Kotlin/Gradle) lives here too.
+    "android/**",
   ]),
 ]);
 

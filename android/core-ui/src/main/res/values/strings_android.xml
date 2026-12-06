@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android-only strings: things the web app has no equivalent for yet.
+  Everything else comes from the web's locales via GenerateAndroidStringsTask.
+  When the web gains an equivalent key, delete the string here and use the generated one.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Shown while no profile exists (the profile selector isn't ported yet). -->
+    <string name="android_guest_not_saved">Playing as a guest: progress isn\'t saved.</string>
+    <!-- Grown-up dashboard: shown after the export file is saved (the web just downloads it). -->
+    <string name="android_export_done">Data exported.</string>
+</resources>

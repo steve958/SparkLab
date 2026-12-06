@@ -1,0 +1,554 @@
+package com.sparklab.feature.game
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.sparklab.content.ContentRepository
+import com.sparklab.core.ui.R
+import com.sparklab.core.ui.sound.Sfx
+import com.sparklab.core.ui.sound.SoundEffects
+import com.sparklab.data.GameRepository
+import com.sparklab.data.ProfileRepository
+import com.sparklab.engine.content.ContentBundle
+import com.sparklab.engine.chem.validateSceneMolecule
+import com.sparklab.engine.game.AnalysisContext
+import com.sparklab.engine.game.BadgeEvalContext
+import com.sparklab.engine.game.BondPlan
+import com.sparklab.engine.game.CheckMessage
+import com.sparklab.engine.game.MissionValidator
+import com.sparklab.engine.game.Progression
+import com.sparklab.engine.game.SceneHistory
+import com.sparklab.engine.game.analyzeAttempt
+import com.sparklab.engine.game.calculateScore
+import com.sparklab.engine.game.connectionHints
+import com.sparklab.engine.game.evaluateBadges
+import com.sparklab.engine.game.explanationText
+import com.sparklab.engine.game.generateAdaptiveHint
+import com.sparklab.engine.game.planBond
+import com.sparklab.engine.model.AgeBand
+import com.sparklab.engine.model.AttemptOutcome
+import com.sparklab.engine.model.AttemptRecord
+import com.sparklab.engine.model.BondType
+import com.sparklab.engine.model.DiscoveryKind
+import com.sparklab.engine.model.Mission
+import com.sparklab.engine.model.MissionObjectiveType
+import com.sparklab.engine.model.MissionProgress
+import com.sparklab.engine.model.PlayerProfile
+import com.sparklab.engine.model.ReactionSide
+import com.sparklab.engine.model.SceneAtom
+import com.sparklab.engine.model.SceneBond
+import com.sparklab.engine.model.TelemetryEvent
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.UUID
+import javax.inject.Inject
+
+/**
+ * The mission screen's state and actions. Port of the web's
+ * src/store/gameStore.ts plus checkMission/finalizeMission from
+ * src/app/game/page.tsx. All chemistry decisions go through :engine
+ * (planBond, MissionValidator, generateAdaptiveHint, evaluateBadges,
+ * Progression), so behaviour matches the web.
+ *
+ * Sounds play at the same moments as the web's audio calls: gameStore
+ * (atom spawn, bond, error toast, completion + one ding per star) and the
+ * GameHUD buttons (ui click on undo, redo, delete, reset, hint, check, view 3D, element info).
+ */
+@HiltViewModel
+class GameViewModel @Inject constructor(
+    private val contentRepository: ContentRepository,
+    private val profileRepository: ProfileRepository,
+    private val gameRepository: GameRepository,
+    @param:ApplicationContext private val appContext: Context,
+    private val sounds: SoundEffects,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(GameUiState())
+    val state: StateFlow<GameUiState> = _state.asStateFlow()
+
+    private lateinit var content: ContentBundle
+    private var profile: PlayerProfile? = null
+    private var startedMissionId: String? = null
+    private var startTime = System.currentTimeMillis()
+    private var autosaveJob: Job? = null
+
+    /**
+     * Web parity: `scoreState.attempts` is never incremented on the web
+     * (failed checks only go into the hint history), so every completion is
+     * scored with attempts = 1 and the many-attempts star penalty never
+     * applies. Kept identical so stars match across platforms.
+     */
+    private val scoreAttempts = 0
+
+    /** Guest play keeps progress in memory only (shared across missions via the singleton repository). */
+    private val guestProgress get() = gameRepository.guestProgress
+
+    private val ageBand: AgeBand get() = profile?.ageBand ?: AgeBand.AGES_8_10
+
+    fun start(missionId: String) {
+        if (startedMissionId == missionId) return
+        startedMissionId = missionId
+        viewModelScope.launch {
+            content = contentRepository.load()
+            profile = profileRepository.currentProfile.first()
+            val mission = content.missionById(missionId)
+            if (mission == null) {
+                _state.value = GameUiState(loading = false, missionNotFound = true)
+                return@launch
+            }
+            startTime = System.currentTimeMillis()
+            _state.value = GameUiState(
+                loading = false,
+                mission = mission,
+                reactionMode = mission.objectiveType == MissionObjectiveType.RUN_REACTION,
+                isGuest = profile == null,
+                onboarding = profile?.onboardingCompleted == false,
+            )
+            profile?.let { p ->
+                gameRepository.record(
+                    TelemetryEvent.MissionStart(GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, mission.worldId, mission.ageBand),
+                )
+            }
+        }
+    }
+
+    /**
+     * Free play. Like the web's sandbox page: a synthetic mission with every
+     * element (sorted by atomic number) and no success conditions, reusing
+     * the same editing, bonding and undo logic. No mission_start telemetry
+     * and no autosave (the web records neither for the sandbox).
+     */
+    fun startSandbox() {
+        if (startedMissionId == SANDBOX_ID) return
+        startedMissionId = SANDBOX_ID
+        viewModelScope.launch {
+            content = contentRepository.load()
+            profile = profileRepository.currentProfile.first()
+            val mission = Mission(
+                missionId = SANDBOX_ID,
+                worldId = SANDBOX_ID,
+                title = appContext.getString(R.string.sandbox_title),
+                brief = appContext.getString(R.string.sandbox_free_play),
+                objectiveType = MissionObjectiveType.BUILD_MOLECULE,
+                allowedElements = content.elements.sortedBy { it.atomicNumber }.map { it.symbol },
+                allowedMolecules = content.molecules.map { it.moleculeId },
+                successConditions = emptyList(),
+                hintSetId = "",
+                estimatedMinutes = 0,
+                standardsTags = emptyList(),
+                teacherNotes = "",
+                difficulty = 1,
+                ageBand = ageBand,
+                prerequisites = emptyList(),
+            )
+            _state.value = GameUiState(loading = false, mission = mission, isGuest = profile == null, sandbox = true)
+        }
+    }
+
+    /**
+     * "Save creation" (web sandbox handleSave): when the bench is one known
+     * molecule, add a sandbox notebook entry (deduplicated) and record a
+     * sandbox_save event either way.
+     */
+    fun saveCreation() {
+        val scene = _state.value.history.scene
+        if (scene.atoms.isEmpty()) {
+            showFeedback(UiText.Res(R.string.sandbox_empty_scene), FeedbackType.INFO)
+            return
+        }
+        val result = validateSceneMolecule(content.molecules, scene.atoms, scene.bonds)
+        val matchedId = result.matchedMoleculeId.takeIf { result.matches }
+        viewModelScope.launch {
+            val p = profile
+            p?.let {
+                gameRepository.record(TelemetryEvent.SandboxSave(GameRepository.newEventId(), it.id, System.currentTimeMillis(), matchedId, scene.atoms.size))
+            }
+            if (matchedId == null) {
+                showFeedback(UiText.Res(R.string.sandbox_unknown_molecule), FeedbackType.INFO)
+                return@launch
+            }
+            val name = content.moleculeById(matchedId)?.displayName
+            // Guests have nothing to save to (the screen says so); they still get the success message.
+            val recorded = p == null || gameRepository.addDiscovery(p.id, DiscoveryKind.SANDBOX_MOLECULE, matchedId, name ?: matchedId, result.explanation) != null
+            showFeedback(
+                if (recorded) UiText.Res(R.string.sandbox_saved, listOf(name ?: appContext.getString(R.string.sandbox_saved_default_name)))
+                else UiText.Res(R.string.sandbox_already_saved),
+                FeedbackType.SUCCESS,
+            )
+        }
+    }
+
+    fun elementFor(symbol: String) = if (::content.isInitialized) content.elementBySymbol(symbol) else null
+
+    fun contentOrNull(): ContentBundle? = if (::content.isInitialized) content else null
+
+    // --- Scene editing --------------------------------------------------------
+
+    /** Spawns an atom at scene ([x], [y]); [side] is stamped in reaction missions. */
+    fun addAtom(symbol: String, x: Float, y: Float, side: ReactionSide? = null) {
+        val element = elementFor(symbol) ?: return
+        val atom = SceneAtom(
+            id = UUID.randomUUID().toString(),
+            elementId = symbol,
+            x = x,
+            y = y,
+            protons = element.atomicNumber,
+            neutrons = 0,
+            electrons = element.atomicNumber,
+            side = if (_state.value.reactionMode) side else null,
+        )
+        updateScene { it.addAtom(atom) }
+        sounds.play(Sfx.ATOM_SPAWN)
+    }
+
+    fun onAtomTap(atomId: String) {
+        val s = _state.value
+        if (s.completion != null) return
+        val previous = s.selectedAtomId
+        if (previous == null || previous == atomId) {
+            // First tap (or re-tap of the selection): select it.
+            select(atomId = atomId)
+            return
+        }
+        when (val plan = planBond(content.bondRules, ::elementFor, ageBand, s.history.scene, previous, atomId)) {
+            is BondPlan.Create -> {
+                updateScene { it.addBondIfNew(SceneBond(UUID.randomUUID().toString(), previous, atomId, plan.bondType)) }
+                sounds.play(bondSound(plan.bondType))
+                select(null)
+            }
+            is BondPlan.Upgrade -> {
+                val upgraded = SceneBond(UUID.randomUUID().toString(), plan.existing.atomAId, plan.existing.atomBId, plan.bondType)
+                updateScene { it.upgradeBond(plan.existing, upgraded) }
+                // The web upgrades via removeBond + addBond, so the bond sound plays here too.
+                sounds.play(bondSound(plan.bondType))
+                // TODO(i18n): English on the web too.
+                showFeedback(UiText.Plain("Upgraded to a ${plan.bondType.shortName()} bond."), FeedbackType.INFO)
+                select(null)
+            }
+            is BondPlan.AlreadyStrongest -> {
+                showFeedback(UiText.Plain("This bond is already as strong as it can be."), FeedbackType.INFO)
+                select(null)
+            }
+            is BondPlan.Refused -> {
+                select(atomId = atomId)
+                showFeedback(UiText.Plain(plan.explanation), FeedbackType.ERROR)
+            }
+        }
+    }
+
+    fun onBondTap(bondId: String) {
+        val current = _state.value.selectedBondId
+        _state.update { it.copy(selectedBondId = if (current == bondId) null else bondId, selectedAtomId = null, connectionHints = emptyMap(), contextMenu = null) }
+    }
+
+    fun onBackgroundTap() = select(null)
+
+    /** End of a drag: one undoable move. [side] = the half of the screen it was dropped on (reaction missions). */
+    fun onAtomMoved(atomId: String, x: Float, y: Float, side: ReactionSide?) {
+        updateScene { it.moveAtom(atomId, x, y, if (_state.value.reactionMode) side else null) }
+    }
+
+    fun onLongPress(target: ContextTarget) = _state.update { it.copy(contextMenu = target) }
+
+    fun dismissContextMenu() = _state.update { it.copy(contextMenu = null) }
+
+    fun deleteAtom(atomId: String) {
+        updateScene { it.removeAtom(atomId) }
+        _state.update { it.copy(contextMenu = null, selectedAtomId = null, connectionHints = emptyMap()) }
+    }
+
+    fun deleteBond(bondId: String) {
+        updateScene { it.removeBond(bondId) }
+        _state.update { it.copy(contextMenu = null, selectedBondId = null) }
+    }
+
+    /** The top-bar Delete button. (The long-press menu calls deleteAtom/deleteBond directly, silently, like the web's.) */
+    fun deleteSelected() {
+        val s = _state.value
+        when {
+            s.selectedBondId != null -> { sounds.play(Sfx.UI_CLICK); deleteBond(s.selectedBondId) }
+            s.selectedAtomId != null -> { sounds.play(Sfx.UI_CLICK); deleteAtom(s.selectedAtomId) }
+        }
+    }
+
+    fun undo() {
+        sounds.play(Sfx.UI_CLICK)
+        updateScene(record = false) { it.undo() }
+    }
+
+    fun redo() {
+        sounds.play(Sfx.UI_CLICK)
+        updateScene(record = false) { it.redo() }
+    }
+
+    /** Same as the web's resetScene: empty scene, cleared history, new start time; hint history is kept. */
+    fun reset() {
+        sounds.play(Sfx.UI_CLICK)
+        startTime = System.currentTimeMillis()
+        _state.update { it.copy(history = SceneHistory(), selectedAtomId = null, selectedBondId = null, connectionHints = emptyMap(), contextMenu = null) }
+        scheduleAutosave()
+    }
+
+    private fun select(atomId: String?) {
+        _state.update { s ->
+            s.copy(
+                selectedAtomId = atomId,
+                selectedBondId = null,
+                contextMenu = null,
+                connectionHints = if (atomId == null) emptyMap() else connectionHints(content.bondRules, ::elementFor, ageBand, s.history.scene, atomId),
+            )
+        }
+    }
+
+    private fun updateScene(record: Boolean = true, change: (SceneHistory) -> SceneHistory) {
+        _state.update { s ->
+            val history = change(s.history)
+            val selected = s.selectedAtomId?.takeIf { history.scene.atom(it) != null }
+            s.copy(
+                history = history,
+                selectedAtomId = selected,
+                selectedBondId = s.selectedBondId?.takeIf { id -> history.scene.bonds.any { it.id == id } },
+                connectionHints = if (selected == null) emptyMap() else connectionHints(content.bondRules, ::elementFor, ageBand, history.scene, selected),
+            )
+        }
+        scheduleAutosave()
+    }
+
+    /** Web parity: autosave 5 s after the last change, profiles only. (Neither app restores saves yet.) */
+    private fun scheduleAutosave() {
+        if (_state.value.sandbox) return
+        val p = profile ?: return
+        val missionId = _state.value.mission?.missionId ?: return
+        autosaveJob?.cancel()
+        autosaveJob = viewModelScope.launch {
+            delay(5_000)
+            gameRepository.saveScene(p.id, missionId, _state.value.history)
+        }
+    }
+
+    // --- Feedback & hints -----------------------------------------------------
+
+    private fun showFeedback(text: UiText, type: FeedbackType) {
+        if (type == FeedbackType.ERROR) sounds.play(Sfx.INVALID_ACTION)
+        _state.update { s ->
+            s.copy(
+                feedback = Feedback(text, type),
+                // Web: every error wiggles the selected atom.
+                shake = if (type == FeedbackType.ERROR && s.selectedAtomId != null) Shake(s.selectedAtomId) else s.shake,
+            )
+        }
+    }
+
+    fun dismissFeedback() = _state.update { it.copy(feedback = null) }
+
+    /** The Hint button toggles: a second press hides the hint (as on the web). */
+    fun toggleHint() {
+        sounds.play(Sfx.UI_CLICK)
+        val s = _state.value
+        val mission = s.mission ?: return
+        if (s.hint != null) {
+            _state.update { it.copy(hint = null) }
+            return
+        }
+        val result = generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts)
+        _state.update { it.copy(hint = HintUi(result.text, result.action, result.tier, result.highlightAtomIds), hintsUsed = it.hintsUsed + 1) }
+        profile?.let { p ->
+            val outcome = s.attempts.lastOrNull()?.outcome?.let(::serialName) ?: "no-attempt-yet"
+            viewModelScope.launch {
+                gameRepository.record(TelemetryEvent.HintUsed(GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, result.tier, outcome))
+            }
+        }
+    }
+
+    fun dismissHint() = _state.update { it.copy(hint = null) }
+
+    /** The selected atom's element-info button (web GameHUD, with its ui click). */
+    fun openElementDetails() {
+        if (_state.value.selectedAtomId == null) return
+        sounds.play(Sfx.UI_CLICK)
+        _state.update { it.copy(elementDetailsOpen = true) }
+    }
+
+    fun closeElementDetails() = _state.update { it.copy(elementDetailsOpen = false) }
+
+    /** "View 3D" (web GameHUD, with its ui click). */
+    fun openViewer3d() {
+        sounds.play(Sfx.UI_CLICK)
+        _state.update { it.copy(viewer3dOpen = true) }
+    }
+
+    fun closeViewer3d() = _state.update { it.copy(viewer3dOpen = false) }
+
+    fun dismissCoachmark() = _state.update { it.copy(coachmarkDismissed = true) }
+
+    private fun analysisContext(mission: Mission, s: GameUiState) =
+        AnalysisContext(mission, s.history.scene.atoms, s.history.scene.bonds, content.molecules, content.elements)
+
+    // --- Check & completion ---------------------------------------------------
+
+    fun check() {
+        val s = _state.value
+        val mission = s.mission ?: return
+        if (s.completion != null || s.quiz != null) return
+        sounds.play(Sfx.UI_CLICK)
+        // Reaction atoms are always side-stamped at spawn, so the position fallback (centerX) is unused.
+        val result = MissionValidator.check(mission, s.history.scene, content, reactionCenterX = 0f)
+        if (!result.passed) {
+            val analysis = analyzeAttempt(analysisContext(mission, s))
+            _state.update { it.copy(attempts = it.attempts + AttemptRecord(System.currentTimeMillis(), analysis.outcome, analysis.detail)) }
+            showFeedback(result.message.toUiText(), FeedbackType.ERROR)
+            return
+        }
+        val explanation = explanationFor(result.message)
+        val quiz = mission.explanationQuiz
+        if (quiz != null) {
+            _state.update { it.copy(quiz = PendingQuiz(quiz, explanation), feedback = null, hint = null) }
+        } else {
+            finalize(null, explanation)
+        }
+    }
+
+    fun answerQuiz(correct: Boolean) {
+        val pending = _state.value.quiz ?: return
+        _state.update { it.copy(quiz = null) }
+        finalize(correct, pending.explanationText)
+    }
+
+    private fun finalize(explanationCorrect: Boolean?, explanationText: String) {
+        val s = _state.value
+        val mission = s.mission ?: return
+        val calc = calculateScore(true, s.hintsUsed, explanationCorrect, scoreAttempts + 1)
+        _state.update { it.copy(feedback = null, hint = null, selectedAtomId = null, connectionHints = emptyMap()) }
+
+        viewModelScope.launch {
+            val p = profile
+            val now = System.currentTimeMillis()
+            val previous = if (p != null) gameRepository.missionProgress(p.id, mission.missionId)
+            else guestProgress.firstOrNull { it.missionId == mission.missionId }
+            val merged = Progression.mergeCompletion(previous, p?.id ?: GUEST_ID, mission.missionId, calc, scoreAttempts + 1, now)
+
+            val allProgress: List<MissionProgress>
+            val newBadges = mutableListOf<com.sparklab.engine.model.BadgeDefinition>()
+            if (p != null) {
+                gameRepository.saveProgress(merged)
+                // First successful mission graduates the player from onboarding (web finalizeMission).
+                profileRepository.markOnboardingComplete(p.id)
+                gameRepository.addDiscovery(p.id, DiscoveryKind.MISSION_COMPLETE, mission.missionId, mission.title, explanationText, now)
+                allProgress = gameRepository.progressSnapshot(p.id)
+                val earned = evaluateBadges(
+                    content.badges,
+                    BadgeEvalContext(
+                        justCompleted = mission,
+                        starsEarned = calc.stars,
+                        hintsUsed = s.hintsUsed,
+                        matchedMoleculeId = Progression.badgeMoleculeFor(mission),
+                        allProgress = allProgress,
+                        allMissions = content.missions,
+                        allDiscoveries = gameRepository.discoveries(p.id),
+                        alreadyEarned = gameRepository.badges(p.id),
+                    ),
+                )
+                for (def in earned) if (gameRepository.awardBadge(p.id, def.badgeId, now) != null) newBadges += def
+                gameRepository.record(
+                    TelemetryEvent.MissionComplete(
+                        GameRepository.newEventId(), p.id, now, mission.missionId, mission.worldId, mission.ageBand,
+                        stars = calc.stars, hintsUsed = s.hintsUsed, attempts = scoreAttempts + 1, durationMs = now - startTime,
+                    ),
+                )
+            } else {
+                guestProgress.removeAll { it.missionId == mission.missionId }
+                guestProgress += merged
+                allProgress = guestProgress.toList()
+            }
+
+            val worldMissions = content.missions.filter { it.worldId == mission.worldId }
+            _state.update {
+                it.copy(
+                    completion = Completion(
+                        stars = calc.stars,
+                        previousBestStars = previous?.stars ?: 0,
+                        explanationText = explanationText,
+                        nextMissionId = nextMission(mission, worldMissions, allProgress)?.missionId,
+                        worldId = mission.worldId,
+                        worldPerfect = allProgress.count { pr -> pr.stars >= 3 && worldMissions.any { m -> m.missionId == pr.missionId } },
+                        worldTotal = worldMissions.size,
+                        newBadges = newBadges,
+                    ),
+                )
+            }
+            playCompletion(calc.stars)
+        }
+    }
+
+    /** gameStore.completeMission: the fanfare, plus a ding per star every 200 ms (the first with the fanfare). */
+    private fun playCompletion(stars: Int) {
+        sounds.play(Sfx.MISSION_COMPLETE)
+        viewModelScope.launch {
+            repeat(stars) { i ->
+                if (i > 0) delay(SoundEffects.STAR_STAGGER_MS)
+                sounds.play(Sfx.STAR_AWARD)
+            }
+        }
+    }
+
+    private fun bondSound(type: BondType) = if (type == BondType.IONIC) Sfx.BOND_IONIC else Sfx.BOND_FORM
+
+    /** Web GameHUD rule: the next mission in the same world that's unlocked and not yet 3-starred. */
+    private fun nextMission(current: Mission, worldMissions: List<Mission>, progress: List<MissionProgress>): Mission? {
+        val index = worldMissions.indexOfFirst { it.missionId == current.missionId }
+        if (index == -1) return null
+        return worldMissions.drop(index + 1).firstOrNull { candidate ->
+            Progression.isMissionUnlocked(candidate, progress) &&
+                (progress.firstOrNull { it.missionId == candidate.missionId }?.stars ?: 0) < 3
+        }
+    }
+
+    // --- Message mapping ------------------------------------------------------
+
+    private fun CheckMessage.toUiText(): UiText = when (this) {
+        is CheckMessage.ContentExplanations -> content.explanationText(keys)?.let { UiText.Plain(it) } ?: fallback.toUiText()
+        is CheckMessage.EngineText -> UiText.Plain(text)
+        CheckMessage.GreatJob -> UiText.Res(R.string.game_great_job)
+        CheckMessage.BuildAtomSuccess -> UiText.Res(R.string.game_build_atom_success)
+        CheckMessage.BuildAtomFail -> UiText.Res(R.string.game_build_atom_fail)
+        CheckMessage.CountAtomsSuccess -> UiText.Res(R.string.game_count_atoms_success)
+        // Placeholder order follows the English string: {{have}}, {{element}}, {{target}}.
+        is CheckMessage.CountAtomsFail -> UiText.Res(R.string.game_count_atoms_fail, listOf(have.toString(), element, target.toString()))
+        is CheckMessage.WrongMolecule -> UiText.Res(R.string.game_wrong_molecule, listOf(displayName(builtMoleculeId), displayName(targetMoleculeId)))
+        CheckMessage.ReactionNotFound -> UiText.Res(R.string.game_reaction_not_found)
+        CheckMessage.NotCheckable -> UiText.Res(R.string.game_checking)
+    }
+
+    /** The success explanation stored in the notebook, as plain text. */
+    private fun explanationFor(message: CheckMessage): String = when (val text = message.toUiText()) {
+        is UiText.Plain -> text.text
+        is UiText.Res -> appContext.getString(text.id, *text.args.toTypedArray())
+    }
+
+    private fun displayName(moleculeId: String) = content.moleculeById(moleculeId)?.displayName ?: moleculeId
+
+    private companion object {
+        const val GUEST_ID = "guest"
+        const val SANDBOX_ID = "sandbox"
+        val json = Json
+        fun serialName(outcome: AttemptOutcome): String =
+            json.encodeToJsonElement(AttemptOutcome.serializer(), outcome).jsonPrimitive.content
+    }
+}
+
+private fun BondType.shortName() = when (this) {
+    BondType.IONIC -> "ionic"
+    BondType.COVALENT_SINGLE -> "single"
+    BondType.COVALENT_DOUBLE -> "double"
+    BondType.COVALENT_TRIPLE -> "triple"
+}

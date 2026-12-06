@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only; all UI colours come from SparkLabTheme in :core-ui. -->
+    <style name="Theme.SparkLab" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sparklab_background</item>
+    </style>
+
+    <color name="sparklab_background">#F8FAFC</color>
+</resources>

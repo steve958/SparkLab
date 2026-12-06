@@ -1,0 +1,68 @@
+# :engine porting status
+
+Port of the web app's `app/src/engine/` plus the pure logic that the web keeps in UI files.
+Web function names are kept so the two implementations are easy to compare.
+
+## Status: complete
+
+| Web source | Kotlin | Tests |
+|---|---|---|
+| `types/index.ts` | `model/Content.kt`, `model/Scene.kt`, `model/Progress.kt` | `WebContentTest` |
+| `data/loader.ts` (parse, validate, lookups, `getBondRulesForPair`) | `content/ContentParser.kt`, `ContentValidator.kt`, `ContentBundle.kt`, plus `ContentLocalizer.kt` | `WebContentTest` |
+| `engine/atom.ts` | `chem/Atom.kt` | `AtomEngineTest` |
+| `engine/bond.ts` | `chem/Bond.kt` (`validateBond`, `getMaxBonds`, `getBondsForAtom`, `countBondOrder`, `bondOrderOf`) | `BondEngineTest` |
+| `engine/molecule.ts` **and** the copy of its graph code in `reaction.ts` | `chem/GraphMatcher.kt` (written once), `chem/Molecule.kt` | `MoleculeEngineTest` |
+| `engine/reaction.ts` | `chem/Reaction.kt` | `ReactionEngineTest` |
+| `engine/hints.ts` | `game/Hints.kt` (`generateHint`, `analyzeAttempt`, `generateAdaptiveHint`) | `HintsTest` |
+| `engine/badges.ts` | `game/Badges.kt` | `BadgesTest` |
+| `engine/scoring.ts` | `game/Scoring.kt` | `ScoringEngineTest` |
+| `engine/interaction.ts` | `game/Interaction.kt` | `InteractionEngineTest` |
+| `gameStore` undo/redo | `game/SceneHistory.kt` (typed commands) | `SceneHistoryTest` |
+| `PixiApp.tsx` tap handler (fresh bond / upgrade gesture) | `game/BondPlanner.kt` (`planBond` → `BondPlan`) | `RealContentPlayabilityTest` |
+| `PixiApp.tsx` Bohr-zoom maths (`bohrFade`, `nucleonPositions`, `drawNuclei`/`drawElectronShells`/`drawBondFlow` geometry) | `chem/Bohr.kt` (drawn by `feature-game/.../SceneRenderer.kt`) | `BohrTest` |
+| `Molecule3DCanvas.tsx` preset coordinates (+ 3Dmol's rotation, Jmol colours, vdW radii) | `chem/Molecule3D.kt` (drawn by `feature-game/.../Molecule3DDialog.kt`) | `Molecule3DTest` (reads the .tsx so both tables stay identical) |
+| `PixiApp.tsx` electron helpers (`computeAtomCharge`, `isAtomStable`, `effectiveShellOccupancy`, `chargeLabel`, valence-dot maths) | `chem/Electrons.kt` | `ElectronsTest` |
+| `game/page.tsx` `checkMission` | `game/MissionValidator.kt` (`CheckMessage` holds localizable results) | `RealContentPlayabilityTest` |
+| `game/page.tsx` `finalizeMission` merge + `progressStore.isMissionUnlocked` | `game/Progression.kt` | `ProgressionTest` |
+
+Every Vitest case in `engine.test.ts`, `hints.test.ts`, `badges.test.ts`, `interaction.test.ts` and
+`content.test.ts` has a JUnit counterpart. `RealContentPlayabilityTest` goes further: it plays the
+real web content through the engine. It checks that every molecule can be built through `planBond`,
+that every mission passes the validator when its target is built correctly, that mission palettes
+contain the elements their targets need, and that explanation strings exist.
+
+## Intentional differences from the web
+
+| Area | Web | Android | Why |
+|---|---|---|---|
+| Bond between atoms whose element can't be found | Silently creates a single bond | `BondPlan.Refused` | Can't happen with validated content |
+| Undo history | Untyped `UndoCommand` payloads, plus one undo entry per pointer move while dragging | Sealed `SceneCommand`, one undo entry per drag. Crossing the reaction midline is undoable | Type safety and a usable Undo. Save slots aren't byte-compatible with the web's |
+| Content validation | Fatal checks only | The same fatal checks, plus `lint()` warnings | Catches broken references, such as the `c12_carbon_chains` prerequisite bug |
+
+## Fixed on both platforms
+
+- Single-target build-molecule missions accepted any known molecule (CO₂ completed "Make Water"). The web now uses `validateTargetMolecule` and the new `game.wrong_molecule` string. Android uses `MissionValidator` → `CheckMessage.WrongMolecule`, which maps to the same generated string.
+
+## Known gaps shared with the web
+
+- `scoreState.attempts` is never incremented, so every completion is scored with attempts = 1 and the many-attempts star penalty never applies. Android copies this so stars match. Fix it on both platforms together if the penalty is wanted.
+- Scenes are autosaved but never restored.
+- Hint text, validator explanations and bond refusals are **English-only** on both platforms. Localizing them means returning string keys plus arguments from both engines; change both together.
+- Graph matching ignores bond types, so an O–O single still "matches" O₂. Bond types are enforced only when bonds are created.
+- `getMaxBonds` uses the largest oxidation state, so nitrogen allows up to 5 bonds.
+
+## Shared golden fixtures
+
+`app/tests/fixtures/engine/*.json` holds 64 engine cases (bonds, molecules, target molecules,
+multi-molecule scenes, reactions, scoring, atoms, hints and badges) that both apps run against the
+real content in `public/data`:
+
+- web: `app/tests/unit/golden.test.ts` (Vitest; `GOLDEN_PRINT=1` prints actual results)
+- Android: `GoldenFixturesTest` (JUnit, parameterized: one test per case)
+
+A rule change mirrored on one platform only fails the other platform's suite. The format and the
+supported functions are in `app/tests/fixtures/engine/README.md`. To cover a new engine function,
+add a `fn` case to both runners.
+
+`validateTargetMolecule` (single-target mission check) now exists in `chem/Molecule.kt` as on the
+web, and `MissionValidator` uses it.

@@ -4,7 +4,7 @@
 
 ## Scope of this document
 
-- **In scope:** behavior of the SparkLab client app (PWA at `app/`).
+- **In scope:** behavior of the SparkLab client apps: the PWA at `app/`, and the native Android app at `android/` (see [Android app](#android-app-android) for what differs).
 - **In scope:** local-only persistence (IndexedDB / localStorage). Cloud sync, teacher class-code mode, ad SDKs — all deferred and out of scope here.
 - **Out of scope:** marketing surfaces, store listings, parent/teacher dashboards on a future server backend.
 
@@ -56,7 +56,7 @@ All event types are predefined; no free-text fields. Events stored locally only.
 |---|---|---|
 | `mission_start` | `missionId`, `worldId`, `ageBand`, `timestamp` | Engagement / drop-off |
 | `mission_complete` | `missionId`, `worldId`, `ageBand`, `stars`, `hintsUsed`, `attempts`, `durationMs` | Mastery + difficulty |
-| `mission_abandon` | `missionId`, `worldId`, `ageBand`, `attempts`, `lastError`, `durationMs` | Churn-point analysis |
+| `mission_abandon` *(specified, not implemented in either app)* | `missionId`, `worldId`, `ageBand`, `attempts`, `lastError`, `durationMs` | Churn-point analysis |
 | `hint_used` | `missionId`, `tier`, `outcome` | Hint effectiveness |
 | `mastery_check` | `worldId`, `phase`, `correctCount`, `totalCount` | Pre/post lift |
 | `sandbox_save` | `moleculeId` (or null), `atomCount` | Sandbox engagement |
@@ -123,3 +123,116 @@ These need real legal/privacy advisor sign-off before pilot:
 - ⏸ Cloud sync vendor decision
 - ⏸ Teacher class-code mode
 - ⏸ External legal review
+
+---
+
+## Android app (`android/`)
+
+> Added 2026-12-05 for the native Kotlin app. Everything above still applies, because the Android app
+> implements the same posture. This section records only what is Android-specific, how each claim was
+> verified, and what Google Play additionally requires. It is not legal advice and needs the same
+> external review as the rest of this document.
+
+### What is the same as the web
+
+- The same data items (table above), the same telemetry schema (five implemented event kinds), the same
+  90-day rolling retention with a throttled prune, and the same parent controls.
+- **Parent passwords:** PBKDF2-HMAC-SHA-256, 200 000 iterations, 16-byte salt, 256-bit output. The
+  Android hash is byte-identical to the web's: `ParentAuthTest` checks it against a WebCrypto/Node vector
+  with a non-ASCII password. Comparison is constant-time. The adult session is held in memory only and
+  expires after 30 minutes.
+- **Export:** the export file uses the web's JSON shape (same keys, field names and enum spellings).
+  Parent accounts and telemetry are excluded, as on the web.
+- **Delete all data** wipes every table, including parent accounts and telemetry, after re-entering the
+  password. Deleting one profile cascades to all of that profile's rows.
+
+### Where data lives on Android
+
+| Item | Location | Notes |
+|---|---|---|
+| Profiles, progress, saves, settings, discoveries, badges, mastery results, parent accounts, telemetry | Room database `sparklab.db` in the app's private storage | Same nine stores as the web's IndexedDB (`android/data/.../SparkLabDatabase.kt`) |
+| Selected player | Preferences DataStore `sparklab_session` (app-private) | Replaces the web's `localStorage` key |
+| App language | Per-app locale (Android 13+ system setting; AppCompat's private store below 13) | App-wide, not per child, as on the web |
+| Export file | Wherever the parent saves it, through the system "Save as" dialog | **Leaves the app sandbox by the parent's choice.** It contains children's display names and progress. |
+
+Uninstalling the app, or clearing its storage in Android Settings, deletes all of the above (except an
+exported file).
+
+### Verified technical facts (re-check before each release)
+
+| Claim | How to verify | Result 2026-12-05 |
+|---|---|---|
+| No network access | The merged manifest has no `android.permission.INTERNET` (`app/build/intermediates/merged_manifest/.../AndroidManifest.xml`) | ✅ The only permission is `com.sparklab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds and which is private to the app |
+| No third-party analytics, ads, crash or network SDKs | `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, then search for firebase/analytics/crashlytics/gms/ads/okhttp/ktor | ✅ Only AndroidX, Kotlin/kotlinx, Dagger/Hilt, Okio (used by DataStore) and Guava's `listenablefuture` |
+| No device identifiers, location or advertising ID | Search the source for `ANDROID_ID`, `Settings.Secure`, `AdvertisingId`, `TelephonyManager`, `LocationManager`, network classes | ✅ No matches |
+| No cloud backup or device transfer of child data | `allowBackup="false"`, `fullBackupContent="false"`, and `data_extraction_rules.xml` excludes every domain | ✅ Pending the backup decision below |
+| Child-facing screens have no external links, purchases or chat | Code review of the navigation graph | ✅ The only off-app action is the parent's export, which is behind the parent gate |
+
+### Google Play requirements
+
+**Target audience and content.** The target age groups must be declared. SparkLab's 8–14 range spans
+Play's *6–8*, *9–12* and *13–15* groups. Including any group under 13 puts the app under Play's
+**Families Policy**.
+
+**Families Policy checklist**
+
+| Requirement | Status |
+|---|---|
+| No ads, or only ads from Families-certified ad SDKs | ✅ No ads and no ad SDKs (verified above) |
+| Only Families self-certified SDKs, if an SDK handles data | ✅ No third-party SDKs that handle user data |
+| No transmission of device identifiers (Android ID, AAID, IMEI) from children | ✅ None accessed (verified above) |
+| No precise location | ✅ Not requested |
+| Content appropriate for children; no sharing or chat | ✅ No user-generated content shared, no chat (a permanent out-of-scope rule in the roadmap) |
+| Neutral age screen if the app also targets adults | n/a: child-directed. The parent area is behind an account gate, not an age screen. |
+| Privacy policy **URL** on the store listing | ❌ **Pending.** The notice exists in the app (`PrivacyScreen.kt`) but must also be hosted at a public URL. This depends on the operator decision. |
+
+**Data safety form (proposed answers, to be confirmed by the advisor)**
+
+- *Does the app collect or share user data?* **No.** Play's definitions only count data transmitted off
+  the device as "collected", and SparkLab cannot transmit (no network permission). Data processed only on
+  the device, including the parent email and password hash, is not "collected" in this sense.
+- *Is data encrypted in transit?* Not applicable (nothing is transmitted).
+- *Can users request deletion?* In the app: the grown-up dashboard's **Delete all data**, plus per-profile
+  delete. See the account-deletion question below.
+
+**Content rating (IARC questionnaire).** No violence, no user-to-user interaction, no sharing of
+location or personal information, no purchases, no gambling. The expected outcome is the lowest rating
+band ("Everyone" / PEGI 3), to be confirmed when the questionnaire is filled in.
+
+**Optional: Teacher Approved.** Play's teacher-review programme for kids' apps fits the product. Apply
+once the app is in production with a hosted privacy policy.
+
+### Android-specific notice text
+
+The in-app privacy notice is hand-written English on both platforms (the wording is the legal artifact).
+The child view is identical to the web. The grown-up view is identical except three passages marked
+`ANDROID` in `android/feature-parent/.../PrivacyScreen.kt`:
+
+1. **Where it's stored:** app-private storage, no internet permission, backups off, uninstall or "clear storage" deletes data.
+2. **Export:** the file is saved wherever the parent chooses.
+3. **Changes:** new wording arrives with an app update.
+
+All three need advisor review. Known inaccuracy on **both** platforms: the notice and this document say
+parents can "rename" a child profile, but neither app has a rename feature. Remove the claim or build the
+feature before review.
+
+### Decisions pending (Android-specific)
+
+1. **Operator entity, application id (`com.sparklab.app` is a placeholder) and hosted privacy-policy URL.** Play requires the URL; the id cannot change after the first upload.
+2. **Android backup:** keep backups off (current, most private), or allow encrypted device-to-device transfer so a child's progress survives a new phone. Needs a privacy call; the setting is in `data_extraction_rules.xml`.
+3. **Play's account-deletion requirement:** apps that create accounts must offer in-app deletion (✅ Delete all data) and usually a web link for deletion requests. Confirm with the advisor whether the web-link part applies to a parent account that never leaves the device.
+4. **Export warning:** should the export flow warn the parent that the file contains children's names and leaves the app? Currently only the notice mentions it.
+5. **`mission_abandon`:** specified in the telemetry table above but implemented in neither app. Implement it on both platforms or remove it from the schema.
+
+### Implementation status (Android)
+
+- ✅ No network permission, no third-party trackers or ad SDKs, no device identifiers
+- ✅ Pseudonymous child profiles; local-only Room/DataStore persistence
+- ✅ Parent account gate (byte-compatible with the web), 30-minute session, password-confirmed deletes
+- ✅ Export (web JSON shape) and delete-all flows
+- ✅ Telemetry with the same schema and 90-day retention; per-profile clear
+- ✅ Child and grown-up privacy notice in the app (Android-adapted passages pending review)
+- ✅ Backups and device transfer disabled
+- ❌ Hosted privacy-policy URL (blocked on the operator decision)
+- ⏸ Data safety form, content rating questionnaire and target-audience declaration (filled in at Play Console setup)
+- ⏸ External legal review (shared with the web)
