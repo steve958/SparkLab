@@ -17,4 +17,28 @@
     <string name="android_a11y_move_down">Move down</string>
     <string name="android_a11y_move_left">Move left</string>
     <string name="android_a11y_move_right">Move right</string>
+    <!-- Reaction chamber (Android only: the web still shows the two sides next to each other). -->
+    <string name="android_reaction_fill">Fill the chamber</string>
+    <string name="android_reaction_ready">Ready to react</string>
+    <string name="android_reaction_swipe">Swipe %1$s to join</string>
+    <string name="android_reaction_new">New molecules!</string>
+    <string name="android_reaction_tap_to_add">Tap to add %1$d</string>
+    <string name="android_reaction_all_in">All in</string>
+    <string name="android_reaction_made" tools:ignore="PluralsCandidate">%1$d of %2$d made</string>
+    <string name="android_reaction_add_aria">Add %1$s</string>
+    <string name="android_reaction_do_spark">Hold to spark</string>
+    <string name="android_reaction_do_burn">Hold to light it</string>
+    <string name="android_reaction_do_heat">Hold to heat</string>
+    <string name="android_reaction_do_electric">Hold to switch on the power</string>
+    <string name="android_reaction_do_catalyst">Hold to add the catalyst</string>
+    <string name="android_reaction_do_mix">Hold to mix</string>
+    <string name="android_reaction_done_title" tools:ignore="PluralsCandidate">%1$d atoms in, %1$d atoms out</string>
+    <string name="android_reaction_done_body">You broke them up and built something new.</string>
+    <string name="android_reaction_heat_out">Heat is given off.</string>
+    <string name="android_reaction_energy_in">It needed energy to happen.</string>
+    <string name="android_reaction_dead_end">Those atoms don\'t go together in this reaction. Tap a bond to break it, or press Undo.</string>
+    <string name="android_reaction_hint_load">Tap the molecule cards until they all say “All in”.</string>
+    <string name="android_reaction_hint_spark">Press the round button and keep holding until the ring is full.</string>
+    <string name="android_reaction_hint_look">Look at %1$s below the chamber. Which atoms is it made of?</string>
+    <string name="android_reaction_hint_swipe">Put your finger on a glowing atom and slide through the others to build %1$s.</string>
 </resources>

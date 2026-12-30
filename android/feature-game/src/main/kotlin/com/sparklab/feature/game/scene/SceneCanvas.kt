@@ -48,7 +48,6 @@ import com.sparklab.engine.chem.Bohr
 import com.sparklab.engine.chem.Electrons
 import com.sparklab.engine.model.BondRule
 import com.sparklab.engine.model.Element
-import com.sparklab.engine.model.ReactionSide
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneState
 import com.sparklab.feature.game.Shake
@@ -80,9 +79,6 @@ class SceneViewState {
     fun screenToScene(p: Offset, density: Float): Offset = (p - effectivePan()) / scale(density)
     fun sceneToScreen(p: Offset, density: Float): Offset = p * scale(density) + effectivePan()
 
-    /** Reaction side from the screen half, like the web's zone overlay (fixed to the canvas, not the scene). */
-    fun sideAt(screenX: Float): ReactionSide = if (screenX < size.width / 2f) ReactionSide.REACTANTS else ReactionSide.PRODUCTS
-
     companion object {
         const val MIN_ZOOM = 0.4f
         const val MAX_ZOOM = 4f
@@ -101,7 +97,6 @@ data class SceneDecorations(
     /** Atoms the current hint points at (pulsing amber rings). */
     val hintAtomIds: List<String> = emptyList(),
     val shake: Shake? = null,
-    val reactionZones: Boolean = false,
 )
 
 /**
@@ -110,7 +105,7 @@ data class SceneDecorations(
  *
  * Gestures (same model as the web):
  *  - tap atom → [onAtomTap] (select / bond / upgrade is decided by the ViewModel)
- *  - drag atom → one [onAtomMoved] on release, with the screen-half side
+ *  - drag atom → one [onAtomMoved] on release
  *  - tap bond → [onBondTap]; long-press atom or bond (600 ms) → [onAtomLongPress] / [onBondLongPress]
  *  - one-finger pan and pinch zoom on empty space; tap empty space → [onBackgroundTap]
  *  - mouse wheel zooms around the pointer (Chromebooks, mice), 0.1× per notch like the web
@@ -136,7 +131,7 @@ fun SceneCanvas(
     view: SceneViewState,
     decorations: SceneDecorations,
     onAtomTap: (atomId: String) -> Unit,
-    onAtomMoved: (atomId: String, x: Float, y: Float, side: ReactionSide) -> Unit,
+    onAtomMoved: (atomId: String, x: Float, y: Float) -> Unit,
     onBondTap: (bondId: String) -> Unit,
     onAtomLongPress: (atomId: String, screen: Offset) -> Unit,
     onBondLongPress: (bondId: String, screen: Offset) -> Unit,
@@ -290,8 +285,7 @@ fun SceneCanvas(
                                 dragging = hitAtom.id to pos
                             }
                             dragging = null
-                            val screen = view.sceneToScreen(pos, density)
-                            onAtomMovedState(hitAtom.id, pos.x, pos.y, view.sideAt(screen.x))
+                            onAtomMovedState(hitAtom.id, pos.x, pos.y)
                         }
 
                         else -> {
@@ -319,16 +313,6 @@ fun SceneCanvas(
                 }
             },
     ) {
-        if (decorations.reactionZones) {
-            // Screen-fixed halves, like the web's zone overlay.
-            drawRect(Color(0x140EA5E9), size = size.copy(width = size.width / 2f))
-            drawRect(Color(0x1416A34A), topLeft = Offset(size.width / 2f, 0f), size = size.copy(width = size.width / 2f))
-            drawLine(
-                Color(0x6664748B), Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height),
-                strokeWidth = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
-            )
-        }
-
         val pan = view.effectivePan()
         val scale = view.scale(density)
         val drag = dragging

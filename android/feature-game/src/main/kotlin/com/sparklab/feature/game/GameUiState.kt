@@ -29,7 +29,7 @@ enum class FeedbackType { SUCCESS, ERROR, INFO }
 /** [nonce] makes repeated identical messages re-trigger UI effects. */
 data class Feedback(val text: UiText, val type: FeedbackType, val nonce: Long = System.nanoTime())
 
-data class HintUi(val text: String, val action: HintAction, val tier: Int, val highlightAtomIds: List<String>)
+data class HintUi(val text: UiText, val action: HintAction, val tier: Int, val highlightAtomIds: List<String>)
 
 /** One-shot "no" wiggle on an atom (refused bond, failed check). */
 data class Shake(val atomId: String, val nonce: Long = System.nanoTime())

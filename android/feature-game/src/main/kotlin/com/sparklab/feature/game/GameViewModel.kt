@@ -17,6 +17,7 @@ import com.sparklab.engine.game.BondPlan
 import com.sparklab.engine.game.CheckMessage
 import com.sparklab.engine.game.MissionValidator
 import com.sparklab.engine.game.Progression
+import com.sparklab.engine.game.ReactionChamber
 import com.sparklab.engine.game.SceneHistory
 import com.sparklab.engine.game.analyzeAttempt
 import com.sparklab.engine.game.calculateScore
@@ -30,11 +31,11 @@ import com.sparklab.engine.model.AttemptOutcome
 import com.sparklab.engine.model.AttemptRecord
 import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.DiscoveryKind
+import com.sparklab.engine.model.HintAction
 import com.sparklab.engine.model.Mission
 import com.sparklab.engine.model.MissionObjectiveType
 import com.sparklab.engine.model.MissionProgress
 import com.sparklab.engine.model.PlayerProfile
-import com.sparklab.engine.model.ReactionSide
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneBond
 import com.sparklab.engine.model.TelemetryEvent
@@ -84,6 +85,10 @@ class GameViewModel @Inject constructor(
     private var startTime = System.currentTimeMillis()
     private var autosaveJob: Job? = null
 
+    /** The rules of the current reaction mission; null in every other mission. */
+    var chamber: ReactionChamber? = null
+        private set
+
     /**
      * Failed Checks in this visit (web scoreState.attempts). Scored as
      * failedChecks + 1, so calculateScore's many-attempts penalty applies.
@@ -113,10 +118,11 @@ class GameViewModel @Inject constructor(
             startTime = System.currentTimeMillis()
             visitStart = startTime
             failedChecks = 0
+            chamber = if (mission.objectiveType == MissionObjectiveType.RUN_REACTION) ReactionChamber.forMission(mission, content) else null
             _state.value = GameUiState(
                 loading = false,
                 mission = mission,
-                reactionMode = mission.objectiveType == MissionObjectiveType.RUN_REACTION,
+                reactionMode = chamber != null,
                 isGuest = profile == null,
                 onboarding = profile?.onboardingCompleted == false,
             )
@@ -207,6 +213,8 @@ class GameViewModel @Inject constructor(
     private suspend fun restoreAutosave(profileId: String, missionId: String) {
         val saved = gameRepository.loadScene(profileId, missionId)?.scene ?: return
         if (saved.atoms.isEmpty()) return
+        // Saves from the old split-screen reactions don't fit the chamber: start those fresh.
+        if (chamber?.accepts(saved) == false) return
         val s = _state.value
         if (s.mission?.missionId != missionId || s.history.scene.atoms.isNotEmpty() || s.completion != null) return
         _state.update { it.copy(history = SceneHistory(scene = saved)) }
@@ -233,8 +241,8 @@ class GameViewModel @Inject constructor(
 
     // --- Scene editing --------------------------------------------------------
 
-    /** Spawns an atom at scene ([x], [y]); [side] is stamped in reaction missions. */
-    fun addAtom(symbol: String, x: Float, y: Float, side: ReactionSide? = null) {
+    /** Spawns an atom at scene ([x], [y]). */
+    fun addAtom(symbol: String, x: Float, y: Float) {
         val element = elementFor(symbol) ?: return
         val atom = SceneAtom(
             id = UUID.randomUUID().toString(),
@@ -244,7 +252,6 @@ class GameViewModel @Inject constructor(
             protons = element.atomicNumber,
             neutrons = 0,
             electrons = element.atomicNumber,
-            side = if (_state.value.reactionMode) side else null,
         )
         updateScene { it.addAtom(atom) }
         sounds.play(Sfx.ATOM_SPAWN)
@@ -311,7 +318,7 @@ class GameViewModel @Inject constructor(
     /** Move an atom by one keyboard step (web: 10 units per arrow press); one undo step, side unchanged. */
     fun nudgeAtom(atomId: String, dx: Float, dy: Float) {
         val atom = _state.value.history.scene.atom(atomId) ?: return
-        onAtomMoved(atomId, atom.x + dx, atom.y + dy, atom.side)
+        onAtomMoved(atomId, atom.x + dx, atom.y + dy)
     }
 
     fun onBondTap(bondId: String) {
@@ -321,10 +328,8 @@ class GameViewModel @Inject constructor(
 
     fun onBackgroundTap() = select(null)
 
-    /** End of a drag: one undoable move. [side] = the half of the screen it was dropped on (reaction missions). */
-    fun onAtomMoved(atomId: String, x: Float, y: Float, side: ReactionSide?) {
-        updateScene { it.moveAtom(atomId, x, y, if (_state.value.reactionMode) side else null) }
-    }
+    /** End of a drag: one undoable move. */
+    fun onAtomMoved(atomId: String, x: Float, y: Float) = updateScene { it.moveAtom(atomId, x, y) }
 
     fun onLongPress(target: ContextTarget) = _state.update { it.copy(contextMenu = target) }
 
@@ -351,6 +356,7 @@ class GameViewModel @Inject constructor(
 
     fun undo() {
         sounds.play(Sfx.UI_CLICK)
+        if (chamber != null) clearHelp()
         updateScene(record = false) { it.undo() }
     }
 
@@ -363,6 +369,7 @@ class GameViewModel @Inject constructor(
     fun reset() {
         sounds.play(Sfx.UI_CLICK)
         startTime = System.currentTimeMillis()
+        if (chamber != null) clearHelp()
         _state.update { it.copy(history = SceneHistory(), selectedAtomId = null, selectedBondId = null, connectionHints = emptyMap(), contextMenu = null) }
         scheduleAutosave()
     }
@@ -405,6 +412,104 @@ class GameViewModel @Inject constructor(
         }
     }
 
+    // --- Reaction chamber -----------------------------------------------------
+
+    private fun canReact() = _state.value.let { it.completion == null && it.quiz == null }
+
+    /** A molecule card: drops one whole molecule in. */
+    fun loadMolecule(moleculeId: String) {
+        val c = chamber ?: return
+        if (!canReact()) return
+        val before = _state.value.history
+        updateScene { c.load(it, moleculeId) { UUID.randomUUID().toString() } }
+        if (_state.value.history != before) {
+            clearHelp()
+            sounds.play(Sfx.ATOM_SPAWN)
+        }
+    }
+
+    /** The held button: every bond breaks. */
+    fun sparkReaction() {
+        val c = chamber ?: return
+        if (!canReact() || !c.isLoaded(_state.value.history.scene) || c.isSparked(_state.value.history.scene)) return
+        clearHelp()
+        updateScene { c.spark(it) }
+        sounds.play(Sfx.BOND_IONIC)
+    }
+
+    /** What a swipe does as it passes from one atom to the next; [pending] are this swipe's bonds so far. */
+    fun planSwipe(pending: List<SceneBond>, fromId: String, toId: String): ReactionChamber.Join {
+        val scene = _state.value.history.scene
+        return chamber!!.planJoin(scene.copy(bonds = scene.bonds + pending), ageBand, fromId, toId)
+    }
+
+    /** The end of a swipe: all its bonds become one undo step. */
+    fun finishSwipe(bonds: List<SceneBond>, refusal: String?) {
+        val c = chamber ?: return
+        if (!canReact()) return
+        select(null)
+        if (bonds.isEmpty()) {
+            refusal?.let { showFeedback(UiText.Plain(it), FeedbackType.ERROR) }
+            return
+        }
+        clearHelp()
+        updateScene { c.join(it, bonds) }
+        sounds.play(bondSound(bonds.last().bondType))
+        val scene = _state.value.history.scene
+        if (c.isDeadEnd(scene, bonds.last().atomAId)) {
+            showFeedback(UiText.Res(R.string.android_reaction_dead_end), FeedbackType.INFO)
+        }
+    }
+
+    /** Tap one atom, then another: the no-swipe way to join (also TalkBack's). */
+    fun onChamberAtomTap(atomId: String) {
+        val c = chamber ?: return
+        if (!canReact() || !c.isSparked(_state.value.history.scene)) return
+        val from = _state.value.selectedAtomId
+        if (from == null || from == atomId) {
+            select(if (from == atomId) null else atomId)
+            return
+        }
+        when (val join = planSwipe(emptyList(), from, atomId)) {
+            is ReactionChamber.Join.NewBond -> finishSwipe(listOf(SceneBond(UUID.randomUUID().toString(), from, atomId, join.type)), null)
+            ReactionChamber.Join.Passed -> select(atomId)
+            is ReactionChamber.Join.Refused -> {
+                select(atomId)
+                showFeedback(UiText.Plain(join.explanation), FeedbackType.ERROR)
+            }
+        }
+    }
+
+    /** Tapping a bond in the rebuilt atoms breaks it again. */
+    fun breakBond(bondId: String) {
+        val c = chamber ?: return
+        val scene = _state.value.history.scene
+        if (!canReact() || !c.isSparked(scene) || c.isComplete(scene)) return
+        clearHelp()
+        sounds.play(Sfx.UI_CLICK)
+        updateScene { it.removeBond(bondId) }
+    }
+
+    private fun clearHelp() = _state.update { it.copy(hint = null, feedback = null) }
+
+    /** Chamber hints follow the step the player is on; from the second hint the atoms to swipe light up. */
+    private fun chamberHint(c: ReactionChamber, s: GameUiState): HintUi {
+        val scene = s.history.scene
+        val tier = minOf(2, s.hintsUsed)
+        fun text(id: Int, vararg args: Any) = UiText.Res(id, args.toList())
+        val target = c.nextProduct(scene)
+        return when {
+            !c.isLoaded(scene) -> HintUi(text(R.string.android_reaction_hint_load), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            !c.isSparked(scene) -> HintUi(text(R.string.android_reaction_hint_spark), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            target == null -> HintUi(text(R.string.android_reaction_done_title, c.live(scene).atoms.size), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            tier == 0 -> HintUi(text(R.string.android_reaction_hint_look, target.displayName), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            else -> HintUi(
+                text(R.string.android_reaction_hint_swipe, target.displayName),
+                if (tier == 2) HintAction.SHOW_ME else HintAction.HIGHLIGHT_ATOMS, tier, c.atomsFor(scene, target),
+            )
+        }
+    }
+
     // --- Feedback & hints -----------------------------------------------------
 
     private fun showFeedback(text: UiText, type: FeedbackType) {
@@ -429,12 +534,14 @@ class GameViewModel @Inject constructor(
             _state.update { it.copy(hint = null) }
             return
         }
-        val result = generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts)
-        _state.update { it.copy(hint = HintUi(result.text, result.action, result.tier, result.highlightAtomIds), hintsUsed = it.hintsUsed + 1) }
+        if (chamber != null) clearHelp()
+        val hint = chamber?.let { chamberHint(it, s) }
+            ?: generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts).let { HintUi(UiText.Plain(it.text), it.action, it.tier, it.highlightAtomIds) }
+        _state.update { it.copy(hint = hint, hintsUsed = it.hintsUsed + 1) }
         profile?.let { p ->
             val outcome = s.attempts.lastOrNull()?.outcome?.let(::serialName) ?: "no-attempt-yet"
             viewModelScope.launch {
-                gameRepository.record(TelemetryEvent.HintUsed(GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, result.tier, outcome))
+                gameRepository.record(TelemetryEvent.HintUsed(GameRepository.newEventId(), p.id, System.currentTimeMillis(), mission.missionId, hint.tier, outcome))
             }
         }
     }
@@ -478,8 +585,8 @@ class GameViewModel @Inject constructor(
         val mission = s.mission ?: return
         if (s.completion != null || s.quiz != null) return
         sounds.play(Sfx.UI_CLICK)
-        // Reaction atoms are always side-stamped at spawn, so the position fallback (centerX) is unused.
-        val result = MissionValidator.check(mission, s.history.scene, content, reactionCenterX = 0f)
+        // Chamber atoms are always side-stamped, so the validator's position fallback is unused.
+        val result = MissionValidator.check(mission, s.history.scene, content)
         if (!result.passed) {
             val analysis = analyzeAttempt(analysisContext(mission, s))
             failedChecks++

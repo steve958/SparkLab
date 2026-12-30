@@ -9,4 +9,28 @@
     <string name="android_a11y_move_down">Pomeri dole</string>
     <string name="android_a11y_move_left">Pomeri levo</string>
     <string name="android_a11y_move_right">Pomeri desno</string>
+    <!-- Reaction chamber. -->
+    <string name="android_reaction_fill">Napuni komoru</string>
+    <string name="android_reaction_ready">Spremno za reakciju</string>
+    <string name="android_reaction_swipe">Prevuci %1$s da ih spojiš</string>
+    <string name="android_reaction_new">Novi molekuli!</string>
+    <string name="android_reaction_tap_to_add">Dodirni da dodaš %1$d</string>
+    <string name="android_reaction_all_in">Sve je unutra</string>
+    <string name="android_reaction_made">Napravljeno %1$d od %2$d</string>
+    <string name="android_reaction_add_aria">Dodaj %1$s</string>
+    <string name="android_reaction_do_spark">Drži za varnicu</string>
+    <string name="android_reaction_do_burn">Drži da zapališ</string>
+    <string name="android_reaction_do_heat">Drži da zagreješ</string>
+    <string name="android_reaction_do_electric">Drži da uključiš struju</string>
+    <string name="android_reaction_do_catalyst">Drži da dodaš katalizator</string>
+    <string name="android_reaction_do_mix">Drži da pomešaš</string>
+    <string name="android_reaction_done_title">Ušlo atoma: %1$d, izašlo: %1$d</string>
+    <string name="android_reaction_done_body">Stari molekuli su razdvojeni i nastalo je nešto novo.</string>
+    <string name="android_reaction_heat_out">Oslobađa se toplota.</string>
+    <string name="android_reaction_energy_in">Za ovo je bila potrebna energija.</string>
+    <string name="android_reaction_dead_end">Ti atomi ne idu zajedno u ovoj reakciji. Dodirni vezu da je raskineš ili pritisni Poništi.</string>
+    <string name="android_reaction_hint_load">Dodiruj kartice molekula dok na svima ne piše „Sve je unutra“.</string>
+    <string name="android_reaction_hint_spark">Pritisni okruglo dugme i drži dok se krug ne popuni.</string>
+    <string name="android_reaction_hint_look">Pogledaj %1$s ispod komore. Od kojih atoma se sastoji?</string>
+    <string name="android_reaction_hint_swipe">Stavi prst na atom koji svetli i prevuci preko ostalih da napraviš %1$s.</string>
 </resources>

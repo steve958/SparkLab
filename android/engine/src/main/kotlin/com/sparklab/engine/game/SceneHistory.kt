@@ -70,6 +70,13 @@ sealed interface SceneCommand {
         override fun apply(scene: SceneState) = scene.copy(bonds = scene.bonds.filterNot { it.id == bond.id })
         override fun revert(scene: SceneState) = scene.copy(bonds = scene.bonds + bond)
     }
+
+    /** Several edits that undo and redo as one step (the reaction chamber: a whole molecule, the spark, one swipe). */
+    @Serializable @SerialName("batch")
+    data class Batch(val commands: List<SceneCommand>) : SceneCommand {
+        override fun apply(scene: SceneState) = commands.fold(scene) { s, c -> c.apply(s) }
+        override fun revert(scene: SceneState) = commands.foldRight(scene) { c, s -> c.revert(s) }
+    }
 }
 
 private fun SceneState.moveTo(atomId: String, x: Float, y: Float, side: ReactionSide?) =
