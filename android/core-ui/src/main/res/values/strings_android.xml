@@ -41,4 +41,7 @@
     <string name="android_reaction_hint_spark">Press the round button and keep holding until the ring is full.</string>
     <string name="android_reaction_hint_look">Look at %1$s below the chamber. Which atoms is it made of?</string>
     <string name="android_reaction_hint_swipe">Put your finger on a glowing atom and slide through the others to build %1$s.</string>
+    <!-- Row labels of the atom dots: went in / came out. -->
+    <string name="android_reaction_in">In</string>
+    <string name="android_reaction_out">Out</string>
 </resources>

@@ -115,6 +115,23 @@ class ReactionChamberDeviceTest {
         assertTrue(finished)
     }
 
+    @Test fun tappingAnOutlineLoadsThatMolecule() {
+        show()
+        // Rows of outlines: H2, H2, O2. The lowest row is the oxygen.
+        compose.onNodeWithContentDescription("In: H 0, O 0. Out: H 0, O 0.").assertExists()
+        val add = compose.onNodeWithContentDescription("Add Oxygen Gas").fetchSemanticsNode().boundsInRoot
+        val x = compose.onRoot().fetchSemanticsNode().size.width / 2f
+        // Walk up from the cards until something loads (sizes differ per device).
+        var y = add.top - 20f
+        while (state.history.scene.atoms.isEmpty() && y > 0f) {
+            compose.onRoot().performTouchInput { click(Offset(x - 60f, y)) }
+            compose.waitForIdle()
+            y -= 20f
+        }
+        assertEquals(mapOf("oxygen_gas" to 1), chamber.loaded(state.history.scene))
+        compose.onNodeWithContentDescription("In: H 0, O 2. Out: H 0, O 0.").assertExists()
+    }
+
     @Test fun tappingABondBreaksIt() {
         show()
         load()

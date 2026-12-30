@@ -84,6 +84,27 @@ class ReactionChamberTest {
         assertTrue(c.isLoaded(h.scene))
     }
 
+    @Test fun `molecules land on their outlines and never shift while loading`() {
+        val radius = { e: String -> if (content.elementBySymbol(e)!!.period == 1) 25f else 30f }
+        for (m in missions) {
+            val c = chamber(m)
+            fun spots(h: SceneHistory) = c.recipe(h.scene).let { r ->
+                assertEquals(r.scene.atoms.map { it.id }.toSet(), r.slots.keys)
+                val at = ChamberLayout.place(r.scene, false, 366f, 480f, 80f, radius)
+                r.scene.atoms.map { it.elementId to at.getValue(it.id) }
+            }
+            val outlines = spots(SceneHistory())
+            assertEquals(c.reaction.conservationSignature.values.sum(), outlines.size, m.missionId)
+            var h = SceneHistory()
+            // Last ingredient first: the order of tapping must not matter.
+            for (r in c.reaction.reactants.reversed()) repeat(r.coefficient) {
+                h = c.load(h, r.moleculeId, newId)
+                assertEquals(outlines, spots(h), m.missionId)
+            }
+            assertEquals(c.live(h.scene).atoms.map { it.id }.toSet(), c.recipe(h.scene).scene.atoms.map { it.id }.toSet())
+        }
+    }
+
     @Test fun `each step is one undo and the spark can be undone`() {
         val c = chamber(content.missionById("c02_conserve_atoms")!!)
         val loaded = loadAll(c)
@@ -164,17 +185,18 @@ class ReactionChamberTest {
         // Period-scaled radii as drawn by SceneRenderer.
         val radius = { e: String -> when (content.elementBySymbol(e)!!.period) { 1 -> 25f; 2 -> 29f; else -> 34f } }
         val problems = mutableListOf<String>()
-        for ((w, h) in listOf(336f to 430f, 366f to 520f, 420f to 340f, 700f to 460f)) for (m in missions) {
+        val top = 94f
+        for ((w, h) in listOf(336f to 460f, 366f to 520f, 420f to 390f, 700f to 460f)) for (m in missions) {
             val c = chamber(m)
             val steps = mutableListOf(loadAll(c))
             steps += c.spark(steps.last())
             while (!c.isComplete(steps.last().scene)) steps += makeNext(c, steps.last(), AgeBand.AGES_11_14)
             steps.forEachIndexed { n, step ->
                 val live = c.live(step.scene)
-                val at = ChamberLayout.place(live, c.isSparked(step.scene) && !c.isComplete(step.scene), w, h, 44f, radius)
+                val at = ChamberLayout.place(live, c.isSparked(step.scene) && !c.isComplete(step.scene), w, h, top, radius)
                 for (a in live.atoms) {
                     val p = at.getValue(a.id); val r = radius(a.elementId)
-                    if (p.x - r < 0 || p.x + r > w || p.y - r < 40 || p.y + r > h) problems += "${m.missionId}@$n ${w}x$h: ${a.elementId} outside $p"
+                    if (p.x - r < 0 || p.x + r > w || p.y - r < top - 4 || p.y + r > h) problems += "${m.missionId}@$n ${w}x$h: ${a.elementId} outside $p"
                     for (b in live.atoms) if (a.id < b.id) at.getValue(b.id).let { q ->
                         val gap = hypot(p.x - q.x, p.y - q.y) - r - radius(b.elementId)
                         if (gap < 2f) problems += "${m.missionId}@$n ${w}x$h: ${a.elementId}/${b.elementId} gap $gap"

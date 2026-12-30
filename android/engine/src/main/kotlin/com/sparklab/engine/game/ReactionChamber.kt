@@ -30,6 +30,13 @@ class ReactionChamber(val reaction: Reaction, private val content: ContentBundle
 
     data class Made(val moleculeId: String, val atomIds: Set<String>)
 
+    /**
+     * The chamber before the spark, with a place for every molecule of the
+     * recipe. [scene] holds the loaded molecules plus stand-ins for the
+     * missing ones; [slots] maps each atom in it to its molecule.
+     */
+    data class Recipe(val scene: SceneState, val slots: Map<String, String>)
+
     /** What happens when a swipe passes from one atom to the next. */
     sealed interface Join {
         /** [fits] is false when the bond leads to no product still needed (O=O while burning methane). */
@@ -53,10 +60,37 @@ class ReactionChamber(val reaction: Reaction, private val content: ContentBundle
         return SceneState(atoms, scene.bonds.filter { it.atomAId in ids && it.atomBId in ids })
     }
 
-    /** moleculeId → how many are loaded. */
-    fun loaded(scene: SceneState): Map<String, Int> {
+    private fun loadedMolecules(scene: SceneState): List<Made> {
         val atoms = scene.atoms.filter { it.side == ReactionSide.REACTANTS }
-        return matches(SceneState(atoms, scene.bonds), reaction.reactants).groupingBy { it.moleculeId }.eachCount()
+        return matches(SceneState(atoms, scene.bonds), reaction.reactants)
+    }
+
+    /** moleculeId → how many are loaded. */
+    fun loaded(scene: SceneState): Map<String, Int> = loadedMolecules(scene).groupingBy { it.moleculeId }.eachCount()
+
+    /** Always the same molecules in the same order, so laying it out gives every molecule a fixed place. */
+    fun recipe(scene: SceneState): Recipe {
+        val loaded = loadedMolecules(scene).groupBy { it.moleculeId }
+        val atoms = mutableListOf<SceneAtom>()
+        val bonds = mutableListOf<SceneBond>()
+        val slots = LinkedHashMap<String, String>()
+        for (r in reaction.reactants) for (n in 0 until r.coefficient) {
+            val real = loaded[r.moleculeId]?.getOrNull(n)
+            if (real != null) {
+                atoms += scene.atoms.filter { it.id in real.atomIds }
+                bonds += scene.bonds.filter { it.atomAId in real.atomIds }
+                real.atomIds.forEach { slots[it] = r.moleculeId }
+            } else {
+                val graph = molecule(r.moleculeId).allowedBondGraph
+                fun id(i: Int) = "slot-${r.moleculeId}-$n-$i"
+                graph.nodes.forEachIndexed { i, node ->
+                    atoms += SceneAtom(id(i), node.elementId, 0f, 0f, 0, 0, 0, ReactionSide.REACTANTS)
+                    slots[id(i)] = r.moleculeId
+                }
+                graph.edges.forEachIndexed { i, e -> bonds += SceneBond("${id(0)}-bond$i", id(e.from), id(e.to), e.type) }
+            }
+        }
+        return Recipe(SceneState(atoms, bonds), slots)
     }
 
     fun isLoaded(scene: SceneState): Boolean = loaded(scene).let { l -> reaction.reactants.all { l[it.moleculeId] == it.coefficient } }

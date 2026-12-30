@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -80,6 +82,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -209,16 +213,20 @@ internal fun ChamberBody(state: GameUiState, chamber: ReactionChamber, content: 
     LaunchedEffect(phase) { if (phase != Phase.SPARK) hold.animateTo(0f, tween(600)) }
     var entryX by remember { mutableFloatStateOf(0.5f) }
 
-    val vessel: @Composable (Modifier) -> Unit = { m ->
-        Vessel(phase, state, chamber, content, live, made, brief, hold, entryX, actions, m)
+    val recipe = remember(scene) { if (chamber.isSparked(scene)) null else chamber.recipe(scene) }
+    val load: (String) -> Unit = { id ->
+        val index = chamber.reaction.reactants.indexOfFirst { it.moleculeId == id }
+        entryX = (index + 0.5f) / chamber.reaction.reactants.size
+        actions.load(id)
+    }
+
+    val vessel: @Composable (Modifier, String?) -> Unit = { m, story ->
+        Vessel(phase, state, chamber, content, live, made, recipe, story, load, hold, entryX, actions, m)
     }
     val panel: @Composable (Modifier) -> Unit = { m ->
         Crossfade(phase, m, label = "chamberPanel") { shown ->
             when (shown) {
-                Phase.LOAD -> MoleculeCards(chamber, content, chamber.loaded(scene)) { index, id ->
-                    entryX = (index + 0.5f) / chamber.reaction.reactants.size
-                    actions.load(id)
-                }
+                Phase.LOAD -> MoleculeCards(chamber, content, chamber.loaded(scene), load)
                 Phase.SPARK -> HoldButton(chamber.reaction, hold, actions.spark)
                 Phase.BUILD -> ProductShelf(chamber, content, made)
                 Phase.DONE -> DoneBanner(chamber.reaction, live.atoms.size, actions.finish)
@@ -235,51 +243,62 @@ internal fun ChamberBody(state: GameUiState, chamber: ReactionChamber, content: 
         )
     }
 
+    // What the mission is about, until the reaction starts.
+    val story: @Composable () -> Unit = {
+        if (recipe != null) Text(brief, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp))
+    }
+
     BoxWithConstraints(modifier.padding(horizontal = 12.dp)) {
         if (maxHeight < 480.dp && maxWidth > maxHeight) {
             // Landscape phone: the chamber keeps the full height, controls move beside it.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                vessel(Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp))
+                vessel(Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp), null)
                 Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Equation(chamber, chamber.loaded(scene), made, Modifier.fillMaxWidth())
                     messages()
                     panel(Modifier.fillMaxWidth().height(PANEL_HEIGHT).padding(bottom = 12.dp))
+                    story()
                 }
             }
         } else {
+            // Short phones: a lower panel, and the story takes the outlines' place until the first molecule is in.
+            val short = maxHeight < 560.dp
+            val panelHeight = if (short && phase != Phase.DONE) SHORT_PANEL_HEIGHT else PANEL_HEIGHT
             Column(Modifier.fillMaxSize()) {
-                Equation(chamber, chamber.loaded(scene), made, Modifier.fillMaxWidth())
+                Equation(chamber, chamber.loaded(scene), made, Modifier.fillMaxWidth(), compact = short)
                 messages()
-                vessel(Modifier.weight(1f).fillMaxWidth())
-                panel(Modifier.fillMaxWidth().height(PANEL_HEIGHT).padding(vertical = 12.dp))
+                if (!short) story()
+                vessel(Modifier.weight(1f).fillMaxWidth(), brief.takeIf { short && live.atoms.isEmpty() })
+                panel(Modifier.fillMaxWidth().height(panelHeight).padding(vertical = if (short) 8.dp else 12.dp))
             }
         }
     }
 }
 
 private val PANEL_HEIGHT = 188.dp
+private val SHORT_PANEL_HEIGHT = 136.dp
 
 /** The equation as a progress line: reactants fill as they load, products as they are made. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Equation(chamber: ReactionChamber, loaded: Map<String, Int>, made: List<ReactionChamber.Made>, modifier: Modifier) {
+private fun Equation(chamber: ReactionChamber, loaded: Map<String, Int>, made: List<ReactionChamber.Made>, modifier: Modifier, compact: Boolean = false) {
     val (left, right) = remember(chamber) { ReactionChamber.equationParts(chamber.reaction) }
     val equation = chamber.reaction.equationDisplay
     FlowRow(
         modifier.padding(bottom = 8.dp).semantics(mergeDescendants = true) { contentDescription = equation },
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         chamber.reaction.reactants.forEachIndexed { i, r ->
             if (i > 0) Operator("+")
-            EquationChip(left[i], started = loaded[r.moleculeId] == r.coefficient, finished = false)
+            EquationChip(left[i], started = loaded[r.moleculeId] == r.coefficient, finished = false, compact)
         }
         Operator("→")
         chamber.reaction.products.forEachIndexed { i, p ->
             if (i > 0) Operator("+")
             val n = made.count { it.moleculeId == p.moleculeId }
-            EquationChip(right[i], started = n > 0, finished = n == p.coefficient)
+            EquationChip(right[i], started = n > 0, finished = n == p.coefficient, compact)
         }
     }
 }
@@ -288,7 +307,7 @@ private fun Equation(chamber: ReactionChamber, loaded: Map<String, Int>, made: L
 private fun Operator(text: String) = Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun EquationChip(text: String, started: Boolean, finished: Boolean) {
+private fun EquationChip(text: String, started: Boolean, finished: Boolean, compact: Boolean) {
     val primary = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.outline
     val shape = RoundedCornerShape(50)
@@ -296,16 +315,16 @@ private fun EquationChip(text: String, started: Boolean, finished: Boolean) {
         Modifier.clip(shape)
             .background(if (finished) primary else if (started) lerp(primary, Color.White, 0.85f) else MaterialTheme.colorScheme.surface)
             .then(if (started || finished) Modifier.border(2.dp, primary, shape) else Modifier.dashedBorder(idle, 20.dp))
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = if (compact) 4.dp else 6.dp),
     ) {
-        Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (finished) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+        Text(text, fontSize = if (compact) 15.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (finished) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
 @Composable
 private fun Vessel(
     phase: Phase, state: GameUiState, chamber: ReactionChamber, content: ContentBundle, live: SceneState, made: List<ReactionChamber.Made>,
-    brief: String, hold: Animatable<Float, AnimationVector1D>, entryX: Float, actions: ChamberActions, modifier: Modifier,
+    recipe: ReactionChamber.Recipe?, story: String?, onLoad: (moleculeId: String) -> Unit, hold: Animatable<Float, AnimationVector1D>, entryX: Float, actions: ChamberActions, modifier: Modifier,
 ) {
     val shape = RoundedCornerShape(28.dp)
     val cool = MaterialTheme.colorScheme.primaryContainer
@@ -313,60 +332,79 @@ private fun Vessel(
         modifier.border(2.dp, lerp(MaterialTheme.colorScheme.primary, Color.White, 0.45f), shape)
             .clip(shape).background(lerp(cool, Warm, hold.value)),
     ) {
-        ChamberCanvas(
-            live = live,
-            sparked = phase == Phase.BUILD || phase == Phase.DONE,
-            complete = phase == Phase.DONE,
-            made = made,
-            elementFor = content::elementBySymbol,
-            selectedAtomId = state.selectedAtomId,
-            hintAtomIds = state.hint?.highlightAtomIds.orEmpty(),
-            heat = hold.asState(),
-            entryX = entryX,
-            canJoin = phase == Phase.BUILD,
-            planSwipe = actions.planSwipe,
-            onSwipe = actions.swipe,
-            onAtomTap = actions.tapAtom,
-            onBondTap = actions.tapBond,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when (phase) {
-                    Phase.LOAD -> stringResource(R.string.android_reaction_fill)
-                    Phase.SPARK -> stringResource(R.string.android_reaction_ready)
-                    Phase.BUILD -> {
-                        val target = remember(state.history.scene) { chamber.nextProduct(state.history.scene) }
-                        val letters = target?.let { m -> ReactionChamber.swipeOrder(m).joinToString(", ") { m.allowedBondGraph.nodes[it].elementId } }
-                        stringResource(R.string.android_reaction_swipe, letters.orEmpty())
-                    }
-                    Phase.DONE -> stringResource(R.string.android_reaction_new)
-                },
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        var header by remember { mutableStateOf<Dp?>(null) }
+        // The atoms are laid out below the header, so wait until its height is known.
+        header?.let { height ->
+            ChamberCanvas(
+                live = live,
+                recipe = recipe,
+                showOutlines = story == null,
+                headerHeight = height,
+                sparked = phase == Phase.BUILD || phase == Phase.DONE,
+                complete = phase == Phase.DONE,
+                made = made,
+                elementFor = content::elementBySymbol,
+                selectedAtomId = state.selectedAtomId,
+                hintAtomIds = state.hint?.highlightAtomIds.orEmpty(),
+                heat = hold.asState(),
+                entryX = entryX,
+                canJoin = phase == Phase.BUILD,
+                planSwipe = actions.planSwipe,
+                onSwipe = actions.swipe,
+                onAtomTap = actions.tapAtom,
+                onBondTap = actions.tapBond,
+                onOutlineTap = onLoad,
+                modifier = Modifier.fillMaxSize(),
             )
-            // The count that never changes: the whole point of the lesson.
-            val counts = chamber.reaction.conservationSignature.keys.joinToString("   ") { e -> "$e ${live.atoms.count { it.elementId == e }}" }
-            Text(counts, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (live.atoms.isEmpty()) {
-            Text(
-                brief, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 28.dp, vertical = 48.dp).verticalScroll(rememberScrollState()),
-            )
+        if (story != null) Text(
+            story, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(top = header ?: 0.dp).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
+        )
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { header = with(density) { it.height.toDp() } }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            val line: @Composable (Modifier) -> Unit = { m ->
+                Text(
+                    when (phase) {
+                        Phase.LOAD -> stringResource(R.string.android_reaction_fill)
+                        Phase.SPARK -> stringResource(R.string.android_reaction_ready)
+                        Phase.BUILD -> {
+                            val target = remember(state.history.scene) { chamber.nextProduct(state.history.scene) }
+                            val letters = target?.let { m -> ReactionChamber.swipeOrder(m).joinToString(", ") { m.allowedBondGraph.nodes[it].elementId } }
+                            stringResource(R.string.android_reaction_swipe, letters.orEmpty())
+                        }
+                        Phase.DONE -> stringResource(R.string.android_reaction_new)
+                    },
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    modifier = m.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            val makers = remember(made) { made.flatMapTo(HashSet()) { it.atomIds } }
+            val tally: @Composable (Dp) -> Unit = { room ->
+                AtomTally(
+                    room = room,
+                    totals = chamber.reaction.conservationSignature,
+                    into = { e -> live.atoms.count { it.elementId == e } },
+                    out = { e -> live.atoms.count { it.elementId == e && it.id in makers } },
+                    elementFor = content::elementBySymbol,
+                )
+            }
+            val room = maxWidth
+            if (room > 440.dp) Row(verticalAlignment = Alignment.CenterVertically) { line(Modifier.weight(1f)); tally(room * 0.6f) }
+            else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { line(Modifier.fillMaxWidth()); tally(room) }
         }
     }
 }
 
 @Composable
-private fun MoleculeCards(chamber: ReactionChamber, content: ContentBundle, loaded: Map<String, Int>, onLoad: (index: Int, moleculeId: String) -> Unit) {
+private fun MoleculeCards(chamber: ReactionChamber, content: ContentBundle, loaded: Map<String, Int>, onLoad: (moleculeId: String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         chamber.reaction.reactants.forEachIndexed { i, r ->
             val molecule = chamber.molecule(r.moleculeId)
             val left = r.coefficient - (loaded[r.moleculeId] ?: 0)
             val label = stringResource(R.string.android_reaction_add_aria, molecule.displayName)
             Surface(
-                onClick = { onLoad(i, r.moleculeId) },
+                onClick = { onLoad(r.moleculeId) },
                 enabled = left > 0,
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -416,7 +454,7 @@ private fun HoldButton(reaction: Reaction, hold: Animatable<Float, AnimationVect
     val done by rememberUpdatedState(onDone)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(
-            Modifier.size(124.dp)
+            Modifier.weight(1f, fill = false).heightIn(max = 124.dp).aspectRatio(1f, matchHeightConstraintsFirst = true)
                 .semantics { contentDescription = label; role = Role.Button; onClick { done(); true } }
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -448,7 +486,7 @@ private fun HoldButton(reaction: Reaction, hold: Animatable<Float, AnimationVect
                     size = Size(size.width - stroke, size.height - stroke),
                 )
             }
-            Icon(trigger.icon, contentDescription = null, tint = Ink, modifier = Modifier.size(56.dp))
+            Icon(trigger.icon, contentDescription = null, tint = Ink, modifier = Modifier.fillMaxSize(0.45f))
         }
         Spacer(Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

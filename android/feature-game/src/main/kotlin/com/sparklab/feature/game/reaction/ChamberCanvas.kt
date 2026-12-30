@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,10 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -42,7 +45,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sparklab.core.ui.R
 import com.sparklab.core.ui.theme.LocalReducedMotion
@@ -80,6 +88,11 @@ private val MadeGreen = Color(0xFF16A34A)
 @Composable
 internal fun ChamberCanvas(
     live: SceneState,
+    /** The places waiting for molecules; null once sparked. */
+    recipe: ReactionChamber.Recipe?,
+    showOutlines: Boolean,
+    /** Height of the header drawn over the top of the chamber. */
+    headerHeight: Dp,
     sparked: Boolean,
     complete: Boolean,
     made: List<ReactionChamber.Made>,
@@ -95,20 +108,23 @@ internal fun ChamberCanvas(
     onSwipe: (bonds: List<SceneBond>, refusal: String?) -> Unit,
     onAtomTap: (String) -> Unit,
     onBondTap: (String) -> Unit,
+    onOutlineTap: (moleculeId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier) {
     val density = LocalDensity.current.density
     // Chamber units are dp at normal size; small windows shrink everything, tablets enlarge it.
-    val zoom = minOf(maxWidth.value / 340f, maxHeight.value / 420f).coerceIn(0.55f, 1.5f)
+    val zoom = minOf(maxWidth.value / 340f, (maxHeight - headerHeight).value / 376f).coerceIn(0.55f, 1.5f)
     val scale = density * zoom
     val width = maxWidth.value / zoom
     val height = maxHeight.value / zoom
     fun radius(symbol: String) = SceneRenderer.atomRadius(elementFor(symbol))
 
-    val targets = remember(live, sparked, complete, width, height) {
+    val top = headerHeight.value / zoom
+    val places = remember(live, recipe, sparked, complete, width, height, top) {
         // Finished: lined up in rows again, like the molecules that went in.
-        ChamberLayout.place(live, scattered = sparked && !complete, width, height, HEADER_DP / zoom, ::radius).mapValues { Offset(it.value.x, it.value.y) }
+        ChamberLayout.place(recipe?.scene ?: live, scattered = sparked && !complete, width, height, top, ::radius).mapValues { Offset(it.value.x, it.value.y) }
     }
+    val targets = remember(places, live) { live.atoms.mapNotNull { a -> places[a.id]?.let { a.id to it } }.toMap() }
 
     val reducedMotion = LocalReducedMotion.current
     val byIdentity = remember(targets) { targets.mapKeys { ReactionChamber.identity(it.key) } }
@@ -158,6 +174,9 @@ internal fun ChamberCanvas(
     val onSwipeNow by rememberUpdatedState(onSwipe)
     val onAtomTapNow by rememberUpdatedState(onAtomTap)
     val onBondTapNow by rememberUpdatedState(onBondTap)
+    val onOutlineTapNow by rememberUpdatedState(onOutlineTap)
+    val recipeNow by rememberUpdatedState(recipe.takeIf { showOutlines })
+    val placesNow by rememberUpdatedState(places)
 
     val measurer = rememberTextMeasurer()
     Canvas(
@@ -171,7 +190,15 @@ internal fun ChamberCanvas(
 
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    if (!canJoinNow) return@awaitEachGesture
+                    if (!canJoinNow) {
+                        // Before the spark: tapping an outline loads that molecule, like its card.
+                        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                        val p = up.position / scale
+                        recipeNow?.let { r ->
+                            r.scene.atoms.firstOrNull { a -> placesNow[a.id]?.let { (it - p).getDistance() <= radius(a.elementId) + 10f } == true }
+                        }?.takeIf { hit -> liveNow.atom(hit.id) == null }?.let { onOutlineTapNow(recipeNow!!.slots.getValue(it.id)) }
+                        return@awaitEachGesture
+                    }
                     val start = down.position / scale
                     val first = atomAt(start, slack = 12f)
                     down.consume()
@@ -238,6 +265,15 @@ internal fun ChamberCanvas(
         }
         val byId = atoms.associateBy { it.id }
         withTransform({ scale(scale, scale, Offset.Zero) }) {
+            // Outlines stay under the molecules while they fly in, and go when the shaking starts.
+            if (recipe != null && showOutlines && heat.value == 0f) {
+                for (b in recipe.scene.bonds) {
+                    val a = places[b.atomAId] ?: continue
+                    val c = places[b.atomBId] ?: continue
+                    drawLine(OutlineBond, a, c, strokeWidth = 8f)
+                }
+                for (a in recipe.scene.atoms) places[a.id]?.let { drawAtomOutline(it, radius(a.elementId) - 1f, a.elementId, elementFor(a.elementId)?.tokenColor() ?: Color.Gray, measurer) }
+            }
             if (burst.value < 1f) drawBurst(Offset(width / 2, height / 2), minOf(width, height) / 2 - 12f, burst.value)
             if (glow.value < 1f) {
                 val group = atoms.filter { it.id in glowing }
@@ -284,8 +320,18 @@ internal fun ChamberCanvas(
     }
 }
 
-/** Room for the instruction line at the top of the chamber. */
-private const val HEADER_DP = 44f
+private val OutlineBond = Color(0xFFD5E3DA)
+
+/** An empty place for an atom: dashed ring in the element's colour with its symbol. */
+internal fun DrawScope.drawAtomOutline(center: Offset, radius: Float, symbol: String, color: Color, measurer: TextMeasurer) {
+    drawCircle(Color.White, radius, center)
+    drawCircle(
+        color, radius, center, alpha = 0.7f,
+        style = Stroke(radius * 0.09f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(radius * 0.24f, radius * 0.2f))),
+    )
+    val label = measurer.measure(symbol, TextStyle(color = lerp(color, Color.Black, 0.25f), fontSize = (radius * 0.62f).toSp(), fontWeight = FontWeight.Bold))
+    drawText(label, topLeft = center - Offset(label.size.width / 2f, label.size.height / 2f))
+}
 
 private fun DrawScope.drawBurst(center: Offset, reach: Float, p: Float) {
     drawCircle(Amber, 30f + (reach - 30f) * p, center, alpha = (1f - p) * 0.8f, style = Stroke(22f * (1f - p) + 0.5f))

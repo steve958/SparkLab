@@ -33,4 +33,6 @@
     <string name="android_reaction_hint_spark">Pritisni okruglo dugme i drži dok se krug ne popuni.</string>
     <string name="android_reaction_hint_look">Pogledaj %1$s ispod komore. Od kojih atoma se sastoji?</string>
     <string name="android_reaction_hint_swipe">Stavi prst na atom koji svetli i prevuci preko ostalih da napraviš %1$s.</string>
+    <string name="android_reaction_in">Ušlo</string>
+    <string name="android_reaction_out">Izašlo</string>
 </resources>
