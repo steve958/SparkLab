@@ -1,5 +1,6 @@
 package com.sparklab.engine.game
 
+import com.sparklab.engine.chem.GraphMatcher
 import com.sparklab.engine.chem.bondOrderOf
 import com.sparklab.engine.chem.validateReactionMission
 import com.sparklab.engine.chem.validateSceneMolecules
@@ -98,6 +99,18 @@ data class AttemptAnalysis(
     val highlightAtomIds: List<String> = emptyList(),
 )
 
+/** The atoms of the bonded groups that already are one of the mission's molecules. */
+private fun finishedAtomIds(ctx: AnalysisContext, required: List<String>): Set<String> {
+    val left = required.toMutableList()
+    return GraphMatcher.findConnectedComponents(ctx.atoms, ctx.bonds)
+        .filter { ids -> GraphMatcher.matchComponentToMolecule(ids, ctx.atoms, ctx.bonds, ctx.molecules)?.let(left::remove) == true }
+        .flatten().toSet()
+}
+
+/** Several molecules to build (Ionic vs Covalent, Salt Water): hints then talk about the mission, not one of them. */
+private fun Mission.buildsSeveral() =
+    objectiveType == MissionObjectiveType.BUILD_MOLECULE && MissionValidator.requiredMolecules(this).size > 1
+
 /**
  * Would Check pass right now? Same rules as [MissionValidator], so a hint
  * never tells a player that a correct scene is wrong.
@@ -164,10 +177,11 @@ fun analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
         }
 
         MissionObjectiveType.BUILD_MOLECULE -> {
-            val target = molecules.firstOrNull { it.moleculeId == mission.allowedMolecules.firstOrNull() }
-                ?: return AttemptAnalysis(AttemptOutcome.OTHER)
+            val required = MissionValidator.requiredMolecules(mission)
+            val targets = required.mapNotNull { id -> molecules.firstOrNull { it.moleculeId == id } }
+            if (targets.isEmpty()) return AttemptAnalysis(AttemptOutcome.OTHER)
             val sceneCounts = atoms.groupingBy { it.elementId }.eachCount()
-            val targetCounts = target.allowedBondGraph.nodes.groupingBy { it.elementId }.eachCount()
+            val targetCounts = targets.flatMap { it.allowedBondGraph.nodes }.groupingBy { it.elementId }.eachCount()
 
             for ((el, want) in targetCounts) {
                 val have = sceneCounts[el] ?: 0
@@ -191,7 +205,9 @@ fun analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
             if (unbonded.isNotEmpty()) return AttemptAnalysis(AttemptOutcome.UNBONDED_ATOMS, highlightAtomIds = unbonded)
             val incomplete = findIncompleteValence(atoms, bonds)
             if (incomplete.isNotEmpty()) return AttemptAnalysis(AttemptOutcome.INCOMPLETE_VALENCE, highlightAtomIds = incomplete)
-            AttemptAnalysis(AttemptOutcome.WRONG_STRUCTURE, highlightAtomIds = atoms.map { it.id })
+            // With several molecules, leave the finished ones alone.
+            val done = if (required.size > 1) finishedAtomIds(ctx, required) else emptySet()
+            AttemptAnalysis(AttemptOutcome.WRONG_STRUCTURE, highlightAtomIds = atoms.map { it.id }.filter { it !in done })
         }
 
         MissionObjectiveType.RUN_REACTION -> {
@@ -228,6 +244,8 @@ fun generateAdaptiveHint(ctx: AnalysisContext, hintsUsed: Int, attempts: List<At
 private fun hintTextFor(ctx: AnalysisContext, analysis: AttemptAnalysis, tier: Int, showMe: Boolean): String {
     val targetName = ctx.molecules.firstOrNull { it.moleculeId == ctx.mission.allowedMolecules.firstOrNull() }
         ?.displayName ?: "this molecule"
+    val several = ctx.mission.buildsSeveral()
+    val who = if (several) "this mission" else targetName
     val detail = analysis.detail.orEmpty()
 
     return when (analysis.outcome) {
@@ -236,7 +254,7 @@ private fun hintTextFor(ctx: AnalysisContext, analysis: AttemptAnalysis, tier: I
             "This mission needs a ${analysis.detail ?: "different"} atom — try removing what's there and adding the right one."
         AttemptOutcome.MISSING_ELEMENT -> {
             val (el, want) = detail.split(":").let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
-            "$targetName needs $want $el atom${if (want == "1") "" else "s"} — add one to your bench."
+            "${if (several) "This mission" else targetName} needs $want $el atom${if (want == "1") "" else "s"} — add one to your bench."
         }
         AttemptOutcome.WRONG_ATOM_COUNTS -> {
             val parts = detail.split(":")
@@ -247,13 +265,13 @@ private fun hintTextFor(ctx: AnalysisContext, analysis: AttemptAnalysis, tier: I
             val haveN = have.toIntOrNull() ?: 0
             val wantN = want.toIntOrNull() ?: 0
             if (haveN > wantN) {
-                "You have $have $el atoms, but $targetName only needs $want. Try removing ${haveN - wantN}."
+                "You have $have $el atoms, but $who only needs $want. Try removing ${haveN - wantN}."
             } else {
-                "You have $have $el atom${if (have == "1") "" else "s"}, but $targetName needs $want. Add ${wantN - haveN} more."
+                "You have $have $el atom${if (have == "1") "" else "s"}, but $who needs $want. Add ${wantN - haveN} more."
             }
         }
         AttemptOutcome.EXTRA_ELEMENT ->
-            "${detail.substringBefore(":")} isn't part of $targetName. Try removing it and using only the elements in the tray."
+            "${detail.substringBefore(":")} isn't part of $who. Try removing it and using only the elements in the tray."
         AttemptOutcome.UNBONDED_ATOMS -> when {
             showMe -> "Watch — these atoms need to connect. Click them in the order shown to bond them."
             tier >= 1 -> "Some atoms aren't connected yet. Click two atoms in a row to bond them together."
@@ -265,7 +283,11 @@ private fun hintTextFor(ctx: AnalysisContext, analysis: AttemptAnalysis, tier: I
             else -> "Check that each atom has the right number of bonds for its element."
         }
         AttemptOutcome.WRONG_STRUCTURE ->
-            if (showMe) "Watch the target shape — try to match the way $targetName's atoms connect."
+            if (several) {
+                val missing = validateSceneMolecules(ctx.molecules, MissionValidator.requiredMolecules(ctx.mission), ctx.atoms, ctx.bonds).missingMoleculeIds
+                val names = missing.distinct().map { id -> ctx.molecules.firstOrNull { it.moleculeId == id }?.displayName ?: id }
+                "Some atoms are bonded to the wrong partners. Still to build: ${names.joinToString(", ")}."
+            } else if (showMe) "Watch the target shape — try to match the way $targetName's atoms connect."
             else "The atoms are connected, but the shape doesn't match $targetName yet. Try a different bond pattern."
         AttemptOutcome.UNBALANCED_REACTION ->
             "The reactants and products don't balance yet — every atom on the left needs to appear on the right."

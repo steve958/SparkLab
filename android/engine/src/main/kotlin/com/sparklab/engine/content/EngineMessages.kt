@@ -31,6 +31,12 @@ object EngineMessages {
         // game/Hints.kt
         "hint_no_atoms" to "Start by adding an atom from the tray below.",
         "hint_wrong_element" to "This mission needs a {0} atom — try removing what's there and adding the right one.",
+        // Missions with several molecules; before the general forms, which would also match.
+        "hint_several_missing" to "This mission needs {0} {1} atom(s) — add one to your bench.",
+        "hint_several_too_many" to "You have {0} {1} atoms, but this mission only needs {2}. Try removing {3}.",
+        "hint_several_too_few" to "You have {0} {1} atom(s), but this mission needs {2}. Add {3} more.",
+        "hint_several_extra" to "{0} isn't part of this mission. Try removing it and using only the elements in the tray.",
+        "hint_several_shape" to "Some atoms are bonded to the wrong partners. Still to build: {0}.",
         "hint_missing" to "{0} needs {1} {2} atom(s) — add one to your bench.",
         "hint_too_many" to "You have {0} {1} atoms, but {2} only needs {3}. Try removing {4}.",
         "hint_too_few" to "You have {0} {1} atom(s), but {2} needs {3}. Add {4} more.",

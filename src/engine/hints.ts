@@ -11,7 +11,11 @@ import type {
   Reaction,
 } from "@/types";
 import { getBondsForAtom, countBondOrder } from "./bond";
-import { validateSceneMolecules, validateTargetMolecule } from "./molecule";
+import {
+  validateSceneMolecule,
+  validateSceneMolecules,
+  validateTargetMolecule,
+} from "./molecule";
 import { validateReactionMission } from "./reaction";
 
 export interface HintResult {
@@ -159,6 +163,43 @@ export interface AttemptAnalysis {
   highlightAtomIds: string[];
 }
 
+/** Every molecule a build mission asks for, with repeats (Salt Water: NaCl + 3 waters). */
+function requiredMoleculeIds(mission: Mission): string[] {
+  const required = mission.successConditions.flatMap((c) =>
+    c.type === "build-molecule" ? [c.targetMoleculeId] : []
+  );
+  return required.length > 0 ? required : mission.allowedMolecules.slice(0, 1);
+}
+
+/** The bonded groups that already are one of the mission's molecules. */
+function finishedAtomIds(ctx: AnalysisContext, required: string[]): Set<string> {
+  const left = [...required];
+  const done = new Set<string>();
+  const seen = new Set<string>();
+  for (const start of ctx.atoms) {
+    if (seen.has(start.id)) continue;
+    const group = new Set([start.id]);
+    for (const id of group) {
+      for (const b of ctx.bonds) {
+        if (b.atomAId === id) group.add(b.atomBId);
+        if (b.atomBId === id) group.add(b.atomAId);
+      }
+    }
+    group.forEach((id) => seen.add(id));
+    const match = validateSceneMolecule(
+      ctx.molecules,
+      ctx.atoms.filter((a) => group.has(a.id)),
+      ctx.bonds.filter((b) => group.has(b.atomAId))
+    ).matchedMoleculeId;
+    const slot = match ? left.indexOf(match) : -1;
+    if (slot >= 0) {
+      left.splice(slot, 1);
+      group.forEach((id) => done.add(id));
+    }
+  }
+  return done;
+}
+
 /**
  * Would Check pass right now? Mirrors the page's checkMission rules, so a
  * hint never tells a player that a correct scene is wrong.
@@ -187,13 +228,11 @@ function isSolved(ctx: AnalysisContext): boolean {
       );
     }
     case "build-molecule": {
-      const required = conditions.flatMap((c) =>
-        c.type === "build-molecule" ? [c.targetMoleculeId] : []
-      );
+      const required = requiredMoleculeIds(mission);
       if (required.length > 1) {
         return validateSceneMolecules(molecules, required, atoms, bonds).matches;
       }
-      const target = required[0] ?? mission.allowedMolecules[0];
+      const target = required[0];
       return (
         target !== undefined &&
         validateTargetMolecule(molecules, target, atoms, bonds).matches
@@ -270,16 +309,18 @@ export function analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
     }
 
     case "build-molecule": {
-      const targetId = mission.allowedMolecules[0];
-      const target = molecules.find((m) => m.moleculeId === targetId);
-      if (!target) return { outcome: "other", highlightAtomIds: [] };
+      const required = requiredMoleculeIds(mission);
+      const targets = required.flatMap(
+        (id) => molecules.find((m) => m.moleculeId === id) ?? []
+      );
+      if (targets.length === 0) return { outcome: "other", highlightAtomIds: [] };
 
-      // Compare atom counts vs target.
+      // Compare atom counts vs everything the mission asks for.
       const sceneCounts = new Map<string, number>();
       for (const a of atoms)
         sceneCounts.set(a.elementId, (sceneCounts.get(a.elementId) ?? 0) + 1);
       const targetCounts = new Map<string, number>();
-      for (const node of target.allowedBondGraph.nodes) {
+      for (const node of targets.flatMap((m) => m.allowedBondGraph.nodes)) {
         targetCounts.set(
           node.elementId,
           (targetCounts.get(node.elementId) ?? 0) + 1
@@ -332,9 +373,14 @@ export function analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
 
       // Everything connected with full valence but the molecule didn't match
       // the target's bond pattern — wrong overall structure.
+      const done =
+        required.length > 1
+          ? finishedAtomIds(ctx, required)
+          : new Set<string>();
       return {
         outcome: "wrong-structure",
-        highlightAtomIds: atoms.map((a) => a.id),
+        // With several molecules, leave the finished ones alone.
+        highlightAtomIds: atoms.map((a) => a.id).filter((id) => !done.has(id)),
       };
     }
 
@@ -413,6 +459,10 @@ function hintTextFor(
     (m) => m.moleculeId === ctx.mission.allowedMolecules[0]
   );
   const targetName = target?.displayName ?? "this molecule";
+  // Several molecules to build: talk about the mission, not one of them.
+  const several =
+    ctx.mission.objectiveType === "build-molecule" &&
+    requiredMoleculeIds(ctx.mission).length > 1;
 
   switch (analysis.outcome) {
     case "no-atoms":
@@ -421,19 +471,20 @@ function hintTextFor(
       return `This mission needs a ${analysis.detail ?? "different"} atom — try removing what's there and adding the right one.`;
     case "missing-element": {
       const [el, want] = (analysis.detail ?? "").split(":");
-      return `${targetName} needs ${want} ${el} atom${want === "1" ? "" : "s"} — add one to your bench.`;
+      return `${several ? "This mission" : targetName} needs ${want} ${el} atom${want === "1" ? "" : "s"} — add one to your bench.`;
     }
     case "wrong-atom-counts": {
       const [el, fraction] = (analysis.detail ?? "").split(":");
       const [have, want] = (fraction ?? "0/0").split("/");
+      const who = several ? "this mission" : targetName;
       if (Number(have) > Number(want)) {
-        return `You have ${have} ${el} atoms, but ${targetName} only needs ${want}. Try removing ${Number(have) - Number(want)}.`;
+        return `You have ${have} ${el} atoms, but ${who} only needs ${want}. Try removing ${Number(have) - Number(want)}.`;
       }
-      return `You have ${have} ${el} atom${have === "1" ? "" : "s"}, but ${targetName} needs ${want}. Add ${Number(want) - Number(have)} more.`;
+      return `You have ${have} ${el} atom${have === "1" ? "" : "s"}, but ${who} needs ${want}. Add ${Number(want) - Number(have)} more.`;
     }
     case "extra-element": {
       const [el] = (analysis.detail ?? "").split(":");
-      return `${el} isn't part of ${targetName}. Try removing it and using only the elements in the tray.`;
+      return `${el} isn't part of ${several ? "this mission" : targetName}. Try removing it and using only the elements in the tray.`;
     }
     case "unbonded-atoms":
       if (wantsShowMe) {
@@ -452,6 +503,18 @@ function hintTextFor(
       }
       return "Check that each atom has the right number of bonds for its element.";
     case "wrong-structure":
+      if (several) {
+        const missing = validateSceneMolecules(
+          ctx.molecules,
+          requiredMoleculeIds(ctx.mission),
+          ctx.atoms,
+          ctx.bonds
+        ).missingMoleculeIds;
+        const names = [...new Set(missing)].map(
+          (id) => ctx.molecules.find((m) => m.moleculeId === id)?.displayName ?? id
+        );
+        return `Some atoms are bonded to the wrong partners. Still to build: ${names.join(", ")}.`;
+      }
       if (wantsShowMe) {
         return `Watch the target shape — try to match the way ${targetName}'s atoms connect.`;
       }

@@ -49,6 +49,7 @@ contain the elements their targets need, and that explanation strings exist.
 - `mission_abandon` was specified but never recorded. Both record it when a started mission is left unfinished.
 - Keyboard / accessibility "bond to nearest" on the web added a covalent single bond with no checks. It now goes through `planBond` (web `src/engine/bondPlanner.ts`, a port of this module), and the shared `planBond` golden fixtures keep the two identical.
 - A hint on an already correct scene said the shape was wrong (or, for other mission types, "take another look" / "don't balance yet"). Both engines now check for a finished mission first and say so.
+- Hints in missions with several molecules only looked at the first one, and told players to remove atoms the other molecule needs. Both now count the atoms of everything the mission asks for.
 
 ## Known gaps shared with the web
 
@@ -58,7 +59,7 @@ contain the elements their targets need, and that explanation strings exist.
 
 ## Shared golden fixtures
 
-`tests/fixtures/engine/*.json` (repo root) holds 80 engine cases (bonds, bond planning, molecules, target molecules,
+`tests/fixtures/engine/*.json` (repo root) holds 87 engine cases (bonds, bond planning, molecules, target molecules,
 multi-molecule scenes, reactions, scoring, atoms, hints and badges) that both apps run against the
 real content in `public/data`:
 

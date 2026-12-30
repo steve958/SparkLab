@@ -75,10 +75,11 @@ class SerbianContentTest {
     }
 
     private fun partsOf(key: String): Int = when (key) {
-        "bond_none", "hint_extra" -> 2
+        "bond_none", "hint_extra", "hint_several_missing" -> 2
         "hint_missing" -> 3
+        "hint_several_too_many", "hint_several_too_few" -> 4
         "hint_too_many", "hint_too_few" -> 5
-        "bond_full", "molecule_built", "multi_missing", "reaction_done", "hint_wrong_element", "hint_shape", "hint_shape_show" -> 1
+        "bond_full", "molecule_built", "multi_missing", "reaction_done", "hint_wrong_element", "hint_several_extra", "hint_several_shape", "hint_shape", "hint_shape_show" -> 1
         else -> 0
     }
 
@@ -135,6 +136,10 @@ class SerbianContentTest {
         hint("c12_carbon_chains", listOf("C", "C", "H", "H", "H", "H", "H", "H").mapIndexed { i, e -> atom(i, e) }, (2..4).map { bond(0, it) } + (5..7).map { bond(1, it) })
         // H₂ + O₂ instead of H₂O₂: every atom is satisfied, but it's the wrong shape.
         hint("c12_make_hydrogen_peroxide", listOf("H", "H", "O", "O").mapIndexed { i, e -> atom(i, e) }, listOf(bond(0, 1), bond(2, 3, BondType.COVALENT_DOUBLE)))
+        // Salt and water with the partners swapped: Na–O–H and H–Cl.
+        hint("c03_ionic_vs_covalent", listOf("Na", "O", "H", "H", "Cl").mapIndexed { i, e -> atom(i, e) }, listOf(bond(0, 1, BondType.IONIC), bond(1, 2), bond(3, 4)))
+        // Everything needed is there, plus an atom that belongs to neither molecule.
+        hint("c03_ionic_vs_covalent", listOf("Na", "O", "H", "H", "Cl", "Fe").mapIndexed { i, e -> atom(i, e) }, emptyList())
         // A finished reaction, and the same with the reactants left unbonded.
         val water = sr.reactionById("water_formation")!!
         val left = listOf("H", "H", "H", "H", "O", "O").mapIndexed { i, e -> atom(i, e, ReactionSide.REACTANTS) }
