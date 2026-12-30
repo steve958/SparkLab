@@ -18,7 +18,9 @@ import com.sparklab.engine.game.CheckMessage
 import com.sparklab.engine.game.MissionValidator
 import com.sparklab.engine.game.Progression
 import com.sparklab.engine.game.ReactionChamber
+import com.sparklab.engine.game.SceneCommand
 import com.sparklab.engine.game.SceneHistory
+import com.sparklab.engine.game.SceneTidy
 import com.sparklab.engine.game.analyzeAttempt
 import com.sparklab.engine.game.calculateScore
 import com.sparklab.engine.game.connectionHints
@@ -39,6 +41,7 @@ import com.sparklab.engine.model.PlayerProfile
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneBond
 import com.sparklab.engine.model.TelemetryEvent
+import com.sparklab.feature.game.scene.SceneRenderer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -268,13 +271,14 @@ class GameViewModel @Inject constructor(
         }
         when (val plan = planBond(content.bondRules, ::elementFor, ageBand, s.history.scene, previous, atomId)) {
             is BondPlan.Create -> {
-                updateScene { it.addBondIfNew(SceneBond(UUID.randomUUID().toString(), previous, atomId, plan.bondType)) }
+                val bond = SceneBond(UUID.randomUUID().toString(), previous, atomId, plan.bondType)
+                updateScene { SceneTidy.edit(it, listOf(SceneCommand.AddBond(bond)), listOf(previous, atomId), ::atomRadius) }
                 sounds.play(bondSound(plan.bondType))
                 select(null)
             }
             is BondPlan.Upgrade -> {
                 val upgraded = SceneBond(UUID.randomUUID().toString(), plan.existing.atomAId, plan.existing.atomBId, plan.bondType)
-                updateScene { it.upgradeBond(plan.existing, upgraded) }
+                updateScene { SceneTidy.edit(it, listOf(SceneCommand.RemoveBond(plan.existing), SceneCommand.AddBond(upgraded)), listOf(previous, atomId), ::atomRadius) }
                 // The web upgrades via removeBond + addBond, so the bond sound plays here too.
                 sounds.play(bondSound(plan.bondType))
                 // TODO(i18n): English on the web too.
@@ -306,7 +310,8 @@ class GameViewModel @Inject constructor(
         val nearest = scene.atoms.filter { it.id != atomId }
             .map { it to kotlin.math.hypot(it.x - atom.x, it.y - atom.y) }
             .filter { it.second < NEAREST_BOND_RANGE }
-            .minByOrNull { it.second }?.first
+            // Molecules are compact now, so an atom's own partners are nearly always closest: prefer new ones.
+            .minWithOrNull(compareBy({ (other, _) -> scene.bondsOf(atomId).any { it.atomAId == other.id || it.atomBId == other.id } }, { it.second }))?.first
         if (nearest == null) {
             showFeedback(UiText.Res(R.string.android_a11y_no_atom_nearby), FeedbackType.INFO)
             return
@@ -328,20 +333,31 @@ class GameViewModel @Inject constructor(
 
     fun onBackgroundTap() = select(null)
 
-    /** End of a drag: one undoable move. */
-    fun onAtomMoved(atomId: String, x: Float, y: Float) = updateScene { it.moveAtom(atomId, x, y) }
+    /** End of a drag: the atom's whole molecule moves, as one undo step. */
+    fun onAtomMoved(atomId: String, x: Float, y: Float) = updateScene { SceneTidy.move(it, atomId, x, y, ::atomRadius) }
+
+    private fun atomRadius(symbol: String) = SceneRenderer.atomRadius(elementFor(symbol))
 
     fun onLongPress(target: ContextTarget) = _state.update { it.copy(contextMenu = target) }
 
     fun dismissContextMenu() = _state.update { it.copy(contextMenu = null) }
 
     fun deleteAtom(atomId: String) {
-        updateScene { it.removeAtom(atomId) }
+        updateScene { h ->
+            val atom = h.scene.atom(atomId) ?: return@updateScene h
+            val bonds = h.scene.bondsOf(atomId)
+            // What is left of the molecule takes its new shape.
+            val neighbours = bonds.map { if (it.atomAId == atomId) it.atomBId else it.atomAId }
+            SceneTidy.edit(h, listOf(SceneCommand.RemoveAtom(atom, bonds)), neighbours, ::atomRadius)
+        }
         _state.update { it.copy(contextMenu = null, selectedAtomId = null, connectionHints = emptyMap()) }
     }
 
     fun deleteBond(bondId: String) {
-        updateScene { it.removeBond(bondId) }
+        updateScene { h ->
+            val bond = h.scene.bonds.firstOrNull { it.id == bondId } ?: return@updateScene h
+            SceneTidy.edit(h, listOf(SceneCommand.RemoveBond(bond)), listOf(bond.atomAId, bond.atomBId), ::atomRadius)
+        }
         _state.update { it.copy(contextMenu = null, selectedBondId = null) }
     }
 

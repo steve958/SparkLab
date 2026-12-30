@@ -17,31 +17,30 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.sparklab.core.ui.theme.tokenColor
+import com.sparklab.engine.game.MoleculeShape
 import com.sparklab.engine.model.BondGraph
 import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.Molecule
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
  * Static 2D Lewis-style picture of a molecule. Port of the web's
- * components/MoleculePreview.tsx: same 100×100 unit layout (single atom,
- * diatomic, star around a centre, or chain) and the same layered bonds.
+ * components/MoleculePreview.tsx with the same layered bonds, but in the
+ * molecule's proper shape ([MoleculeLayout]).
  * Decorative: callers describe the molecule in text.
  */
 @Composable
 fun MoleculePreview(molecule: Molecule, elementFor: (String) -> Element?, modifier: Modifier = Modifier) {
     val graph = molecule.allowedBondGraph
-    val positions = remember(molecule.moleculeId) { MoleculeLayout.layout(graph) }
+    val layout = remember(molecule.moleculeId) { MoleculeLayout.of(graph) }
     val textMeasurer = rememberTextMeasurer()
     Canvas(modifier.clearAndSetSemantics {}) {
         val unit = size.minDimension / 100f
         val origin = Offset((size.width - 100f * unit) / 2f, (size.height - 100f * unit) / 2f)
-        fun p(i: Int) = origin + positions[i] * unit
-        val atomR = MoleculeLayout.atomRadiusFor(graph.nodes.size) * unit
+        fun p(i: Int) = origin + layout.positions[i] * unit
+        val atomR = layout.atomRadius * unit
         val colors = graph.nodes.map { elementFor(it.elementId)?.tokenColor() ?: Color(0xFF94A3B8) }
 
         for (e in graph.edges) drawPreviewBond(p(e.from), p(e.to), e.type, colors[e.from], colors[e.to], unit)
@@ -92,63 +91,21 @@ private fun DrawScope.drawPreviewBond(a: Offset, b: Offset, type: BondType, colo
     }
 }
 
-/** Shape-based layout in a 100×100 box (web layoutMolecule). Pure, so it is unit-testable. */
-object MoleculeLayout {
+/**
+ * Layout in a 100×100 box, with the same shapes as on the canvas
+ * ([MoleculeShape]: bent water, zigzag H₂O₂). The web draws these straight.
+ */
+class MoleculeLayout private constructor(val positions: List<Offset>, val atomRadius: Float) {
+    companion object {
+        private const val RADIUS = 14f
+        private const val GAP = 14f
 
-    fun atomRadiusFor(nodeCount: Int): Float = when {
-        nodeCount <= 2 -> 14f
-        nodeCount <= 3 -> 12f
-        nodeCount <= 5 -> 10f
-        else -> 8f
-    }
-
-    fun layout(graph: BondGraph): List<Offset> {
-        val n = graph.nodes.size
-        if (n == 0) return emptyList()
-        if (n == 1) return listOf(Offset(50f, 50f))
-        if (n == 2) return listOf(Offset(22f, 50f), Offset(78f, 50f))
-
-        val adj = List(n) { mutableListOf<Int>() }
-        graph.edges.forEach { adj[it.from] += it.to; adj[it.to] += it.from }
-
-        // Star: one node bonded to all others (CH₄, NH₃, H₂O, CO₂).
-        var center = 0
-        for (i in 1 until n) if (adj[i].size > adj[center].size) center = i
-        if (adj[center].size == n - 1) {
-            val positions = Array(n) { Offset.Zero }
-            positions[center] = Offset(50f, 50f)
-            val leaves = adj[center]
-            if (leaves.size == 2) {
-                // Two-leaf stars read left-to-right like a textbook diagram.
-                positions[leaves[0]] = Offset(22f, 50f)
-                positions[leaves[1]] = Offset(78f, 50f)
-                return positions.toList()
-            }
-            val radius = if (leaves.size >= 4) 32f else 30f
-            leaves.forEachIndexed { i, leaf ->
-                val angle = -PI / 2 + i * 2 * PI / leaves.size
-                positions[leaf] = Offset(50f + cos(angle).toFloat() * radius, 50f + sin(angle).toFloat() * radius)
-            }
-            return positions.toList()
+        fun of(graph: BondGraph): MoleculeLayout {
+            if (graph.nodes.isEmpty()) return MoleculeLayout(emptyList(), RADIUS)
+            val shape = MoleculeShape.of(graph, radius = { RADIUS }, gap = GAP)
+            val reach = shape.maxOf { maxOf(abs(it.x), abs(it.y)) } + RADIUS
+            val scale = minOf(1f, 48f / reach)
+            return MoleculeLayout(shape.map { Offset(50f + it.x * scale, 50f + it.y * scale) }, RADIUS * scale)
         }
-
-        // Chain: breadth-first from a degree-1 end, laid out left to right (H₂O₂).
-        val start = (0 until n).firstOrNull { adj[it].size == 1 } ?: 0
-        val order = mutableListOf<Int>()
-        val visited = mutableSetOf(start)
-        val queue = ArrayDeque(listOf(start))
-        while (queue.isNotEmpty()) {
-            val current = queue.removeFirst()
-            order += current
-            for (next in adj[current]) if (visited.add(next)) queue.addLast(next)
-        }
-        val positions = Array(n) { Offset(50f, 50f) }
-        val span = 76f
-        val left = (100f - span) / 2f
-        order.forEachIndexed { i, node ->
-            val t = if (order.size == 1) 0.5f else i / (order.size - 1f)
-            positions[node] = Offset(left + t * span, 50f)
-        }
-        return positions.toList()
     }
 }

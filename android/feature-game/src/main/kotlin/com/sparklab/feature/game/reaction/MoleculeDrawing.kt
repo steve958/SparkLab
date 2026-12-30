@@ -8,7 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.sparklab.core.ui.theme.tokenColor
-import com.sparklab.engine.game.ChamberLayout
+import com.sparklab.engine.game.MoleculeShape
 import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.Molecule
 import com.sparklab.engine.model.SceneAtom
@@ -24,7 +24,7 @@ internal fun MoleculeDrawing(molecule: Molecule, elementFor: (String) -> Element
     val nodes = molecule.allowedBondGraph.nodes
     fun radius(symbol: String) = SceneRenderer.atomRadius(elementFor(symbol))
     val atoms = remember(molecule) {
-        ChamberLayout.shapeOf(molecule, ::radius).mapIndexed { i, p -> SceneAtom("$i", nodes[i].elementId, p.x, p.y, 0, 0, 0) }
+        MoleculeShape.of(molecule.allowedBondGraph, ::radius).mapIndexed { i, p -> SceneAtom("$i", nodes[i].elementId, p.x, p.y, 0, 0, 0) }
     }
     Canvas(modifier) {
         val halfW = atoms.maxOf { it.x + radius(it.elementId) } + 2f

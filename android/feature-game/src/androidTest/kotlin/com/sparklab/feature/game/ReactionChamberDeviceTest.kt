@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -112,6 +113,25 @@ class ReactionChamberDeviceTest {
         compose.onNodeWithText("6 atoms in, 6 atoms out", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Continue").performClick()
         assertTrue(finished)
+    }
+
+    @Test fun tappingABondBreaksIt() {
+        show()
+        load()
+        spark()
+        swipeWater()
+        assertEquals(2, chamber.live(state.history.scene).bonds.size)
+        // Tap between the rims of the oxygen and one of its hydrogens.
+        fun joined(prefix: String) = compose
+            .onAllNodes(SemanticsMatcher(prefix) { n -> n.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.any { it.startsWith("$prefix atom.") && !it.endsWith(" 0 bonds.") } })
+            .fetchSemanticsNodes().first().boundsInRoot
+        val o = joined("Oxygen")
+        val h = joined("Hydrogen")
+        val along = h.center - o.center
+        val middle = (o.width / 2 + along.getDistance() - h.width / 2) / 2
+        compose.onRoot().performTouchInput { click(o.center + along * (middle / along.getDistance())) }
+        compose.waitForIdle()
+        assertEquals(1, chamber.live(state.history.scene).bonds.size)
     }
 
     @Test fun lettingGoEarlyDoesNotSpark() {

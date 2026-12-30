@@ -1,16 +1,12 @@
 package com.sparklab.feature.game.reaction
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -26,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,8 +55,8 @@ import com.sparklab.engine.model.SceneState
 import com.sparklab.feature.game.scene.SceneRenderer
 import com.sparklab.feature.game.scene.SceneRenderer.drawAtom
 import com.sparklab.feature.game.scene.SceneRenderer.drawBond
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import com.sparklab.feature.game.scene.bondAt
+import com.sparklab.feature.game.scene.rememberGlidingPositions
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -116,29 +111,14 @@ internal fun ChamberCanvas(
     }
 
     val reducedMotion = LocalReducedMotion.current
-    val positions = remember { mutableStateMapOf<String, Animatable<Offset, AnimationVector2D>>() }
-    var settledOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(targets) {
-        val byIdentity = targets.mapKeys { ReactionChamber.identity(it.key) }
-        (positions.keys - byIdentity.keys).toList().forEach(positions::remove)
-        val new = byIdentity.filterKeys { it !in positions }
-        val snap = reducedMotion || !settledOnce
-        if (new.isNotEmpty()) {
-            val middle = new.values.fold(Offset.Zero, Offset::plus) / new.size.toFloat()
-            val entry = Offset(width * entryX, height + 60f)
-            new.forEach { (id, at) -> positions[id] = Animatable(if (snap) at else entry + (at - middle), Offset.VectorConverter) }
-        }
-        settledOnce = true
-        coroutineScope {
-            byIdentity.forEach { (id, at) ->
-                launch {
-                    if (snap) positions[id]?.snapTo(at)
-                    else positions[id]?.animateTo(at, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow * 1.3f))
-                }
-            }
-        }
+    val byIdentity = remember(targets) { targets.mapKeys { ReactionChamber.identity(it.key) } }
+    val positions = rememberGlidingPositions(byIdentity) { new ->
+        // New molecules fly in, whole, from their card.
+        val middle = new.values.fold(Offset.Zero, Offset::plus) / new.size.toFloat()
+        val from = Offset(width * entryX, height + 60f)
+        new.mapValues { from + (it.value - middle) }
     }
-    fun at(atomId: String): Offset? = positions[ReactionChamber.identity(atomId)]?.value
+    fun at(atomId: String): Offset? = positions[ReactionChamber.identity(atomId)]
 
     // One soft ring when the bonds break, and one around each newly finished molecule.
     val burst = remember { Animatable(1f) }
@@ -241,12 +221,11 @@ internal fun ChamberCanvas(
                         swipePath = emptyList()
                     }
                     when {
-                        first != null && !moved -> onAtomTapNow(first)
-                        first != null -> onSwipeNow(pending, refusal)
-                        !moved -> liveNow.bonds.firstOrNull { b ->
-                            val a = at(b.atomAId); val c = at(b.atomBId)
-                            a != null && c != null && distanceToSegment(start, a, c) <= 16f
-                        }?.let { onBondTapNow(it.id) }
+                        moved -> if (first != null) onSwipeNow(pending, refusal)
+                        else -> {
+                            val bond = liveNow.bondAt(start, ::at, ::radius)
+                            if (bond != null) onBondTapNow(bond.id) else if (first != null) onAtomTapNow(first)
+                        }
                     }
                 }
             },
@@ -315,12 +294,4 @@ private fun DrawScope.drawBurst(center: Offset, reach: Float, p: Float) {
         val r = (reach * 0.35f + (i * 37 % 100) / 100f * reach * 0.6f) * p
         drawCircle(Amber, 6f * (1f - p), center + Offset(cos(angle) * r, sin(angle) * r))
     }
-}
-
-private fun distanceToSegment(p: Offset, a: Offset, b: Offset): Float {
-    val ab = b - a
-    val lengthSq = ab.x * ab.x + ab.y * ab.y
-    if (lengthSq == 0f) return (p - a).getDistance()
-    val t = (((p - a).x * ab.x + (p - a).y * ab.y) / lengthSq).coerceIn(0f, 1f)
-    return (p - (a + ab * t)).getDistance()
 }

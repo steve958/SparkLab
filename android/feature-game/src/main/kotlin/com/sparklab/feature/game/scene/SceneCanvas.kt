@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -46,6 +47,7 @@ import com.sparklab.core.ui.theme.LocalReducedMotion
 import com.sparklab.core.ui.theme.tokenColor
 import com.sparklab.engine.chem.Bohr
 import com.sparklab.engine.chem.Electrons
+import com.sparklab.engine.game.MoleculeShape
 import com.sparklab.engine.model.BondRule
 import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.SceneAtom
@@ -58,6 +60,8 @@ import com.sparklab.feature.game.scene.SceneRenderer.drawNucleus
 import com.sparklab.feature.game.scene.SceneRenderer.drawShells
 import com.sparklab.feature.game.scene.SceneRenderer.drawChargePill
 import com.sparklab.feature.game.scene.SceneRenderer.drawValenceDots
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
@@ -105,7 +109,7 @@ data class SceneDecorations(
  *
  * Gestures (same model as the web):
  *  - tap atom → [onAtomTap] (select / bond / upgrade is decided by the ViewModel)
- *  - drag atom → one [onAtomMoved] on release
+ *  - drag atom → its whole molecule follows; one [onAtomMoved] on release
  *  - tap bond → [onBondTap]; long-press atom or bond (600 ms) → [onAtomLongPress] / [onBondLongPress]
  *  - one-finger pan and pinch zoom on empty space; tap empty space → [onBackgroundTap]
  *  - mouse wheel zooms around the pointer (Chromebooks, mice), 0.1× per notch like the web
@@ -141,7 +145,11 @@ fun SceneCanvas(
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current.density
-    var dragging by remember { mutableStateOf<Pair<String, Offset>?>(null) }
+    /** The molecule under the finger: all its atoms, and how far it has been dragged. */
+    var dragging by remember { mutableStateOf<Pair<Set<String>, Offset>?>(null) }
+    // Bonding reshapes molecules (SceneTidy); the atoms swing to their new places.
+    val positions = rememberGlidingPositions(remember(scene.atoms) { scene.atoms.associate { it.id to Offset(it.x, it.y) } })
+    val scope = rememberCoroutineScope()
 
     val currentScene by rememberUpdatedState(scene)
     val currentElementFor by rememberUpdatedState(elementFor)
@@ -234,7 +242,12 @@ fun SceneCanvas(
                         val r = max(SceneRenderer.atomRadius(currentElementFor(atom.elementId)), SceneRenderer.HIT_RADIUS)
                         (Offset(atom.x, atom.y) - scenePos).getDistance() <= r
                     }
-                    val hitBond = if (hitAtom == null) {
+                    val target = currentScene.bondAt(
+                        scenePos,
+                        position = { id -> currentScene.atom(id)?.let { Offset(it.x, it.y) } },
+                        radius = { SceneRenderer.atomRadius(currentElementFor(it)) },
+                    )
+                    val hitBond = target ?: if (hitAtom == null) {
                         val tolerance = 14f
                         currentScene.bonds.firstOrNull { b ->
                             val a = currentScene.atom(b.atomAId)
@@ -260,8 +273,8 @@ fun SceneCanvas(
 
                     when {
                         outcome == Press.LONG -> {
-                            if (hitAtom != null) onAtomLongPressState(hitAtom.id, down.position)
-                            else if (hitBond != null) onBondLongPressState(hitBond.id, down.position)
+                            if (hitBond != null) onBondLongPressState(hitBond.id, down.position)
+                            else if (hitAtom != null) onAtomLongPressState(hitAtom.id, down.position)
                             // Swallow the rest of the press.
                             do {
                                 val event = awaitPointerEvent()
@@ -269,21 +282,26 @@ fun SceneCanvas(
                             } while (event.changes.any { it.pressed })
                         }
 
-                        outcome == Press.UP && hitAtom != null -> onAtomTapState(hitAtom.id)
                         outcome == Press.UP && hitBond != null -> onBondTapState(hitBond.id)
+                        outcome == Press.UP && hitAtom != null -> onAtomTapState(hitAtom.id)
 
                         hitAtom != null -> {
-                            // Drag the atom; the scene only changes on release (one undo step).
-                            var pos = Offset(hitAtom.x, hitAtom.y) + ((lastChange?.position ?: down.position) - down.position) / scale
-                            dragging = hitAtom.id to pos
+                            // Drag the molecule; the scene only changes on release (one undo step).
+                            val held = MoleculeShape.pieceOf(currentScene, hitAtom.id).toSet()
+                            val origin = Offset(hitAtom.x, hitAtom.y)
+                            var pos = origin + ((lastChange?.position ?: down.position) - down.position) / scale
+                            dragging = held to pos - origin
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 // Apply movement before checking release: the up event can carry the final delta.
                                 pos += (change.position - change.previousPosition) / scale
                                 change.consume()
                                 if (!change.pressed) break
-                                dragging = hitAtom.id to pos
+                                dragging = held to pos - origin
                             }
+                            val dropped = currentScene.atoms.filter { it.id in held }.associate { it.id to Offset(it.x, it.y) + (pos - origin) }
+                            // Undispatched: the drawn positions must be in place before the drag offset goes away.
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { positions.jump(dropped) }
                             dragging = null
                             onAtomMovedState(hitAtom.id, pos.x, pos.y)
                         }
@@ -322,10 +340,11 @@ fun SceneCanvas(
             (sin(t * 2 * PI * 3) * 8 * (1 - t)).toFloat()
         } else 0f
         val atoms: List<SceneAtom> = currentScene.atoms.map { a ->
+            val p = positions[a.id] ?: Offset(a.x, a.y)
             when {
-                drag != null && drag.first == a.id -> a.copy(x = drag.second.x, y = drag.second.y)
-                a.id == shakeId && shakeDx != 0f -> a.copy(x = a.x + shakeDx)
-                else -> a
+                drag != null && a.id in drag.first -> a.copy(x = a.x + drag.second.x, y = a.y + drag.second.y)
+                a.id == shakeId && shakeDx != 0f -> a.copy(x = p.x + shakeDx, y = p.y)
+                else -> a.copy(x = p.x, y = p.y)
             }
         }
         val byId = atoms.associateBy { it.id }
@@ -398,11 +417,3 @@ private enum class Press { UP, MOVED, LONG }
 private const val LONG_PRESS_MS = 600L
 
 private const val WHEEL_ZOOM_PER_NOTCH = 0.1f
-
-private fun distanceToSegment(p: Offset, a: Offset, b: Offset): Float {
-    val ab = b - a
-    val lengthSq = ab.x * ab.x + ab.y * ab.y
-    if (lengthSq == 0f) return (p - a).getDistance()
-    val t = (((p - a).x * ab.x + (p - a).y * ab.y) / lengthSq).coerceIn(0f, 1f)
-    return (p - (a + ab * t)).getDistance()
-}
