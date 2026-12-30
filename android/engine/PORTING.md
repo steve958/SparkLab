@@ -51,7 +51,7 @@ contain the elements their targets need, and that explanation strings exist.
 
 ## Known gaps shared with the web
 
-- Hint text, validator explanations and bond refusals are **English-only** on both platforms. Localizing them means returning string keys plus arguments from both engines; change both together.
+- Hint text, validator explanations and bond refusals are **English in both engines** (the golden fixtures pin the wording). The web shows them as they are. Android translates the finished sentence for display: `content/EngineMessages.kt` recognises it and `content.messages.*` in the locale file holds the translation. Rewording an engine message means updating that table; `SerbianContentTest` fails otherwise.
 - Graph matching ignores bond types, so an O–O single still "matches" O₂. Bond types are enforced only when bonds are created.
 - `getMaxBonds` uses the largest oxidation state, so nitrogen allows up to 5 bonds.
 

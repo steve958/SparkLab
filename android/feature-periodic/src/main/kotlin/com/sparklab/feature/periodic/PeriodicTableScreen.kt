@@ -79,7 +79,7 @@ fun PeriodicTableScreen(content: ContentBundle, onBack: () -> Unit) {
             text = {
                 Column {
                     Text("#${el.atomicNumber} · ${el.standardAtomicWeight}")
-                    Text("Shells: ${el.shellOccupancy.joinToString(", ")}")
+                    Text(stringResource(R.string.atom_details_electron_shells) + ": ${el.shellOccupancy.joinToString(", ")}")
                 }
             },
         )

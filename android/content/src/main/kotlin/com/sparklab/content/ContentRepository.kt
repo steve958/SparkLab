@@ -8,6 +8,13 @@ import com.sparklab.engine.content.ContentParser
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,10 +33,28 @@ class ContentRepository(
     @Volatile
     private var cached: ContentBundle? = null
 
-    fun cachedOrNull(): ContentBundle? = cached
+    /**
+     * The language on screen, set by the activity before anything loads
+     * content. (The application context doesn't follow per-app languages
+     * below Android 13, so it can't be read from there.)
+     */
+    private val locale = MutableStateFlow<Locale?>(null)
+
+    fun setLocale(value: Locale) {
+        locale.value = value
+    }
+
+    /** The content in the current language; emits again when the language changes. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val localized: Flow<ContentBundle> = locale.filterNotNull().distinctUntilChanged().mapLatest { localizer(it).localize(loadEnglish()) }
+
+    suspend fun load(): ContentBundle = localized.first()
+
+    /** Translations for the current language. */
+    suspend fun localizer(): ContentLocalizer = localizer(locale.filterNotNull().first())
 
     /** Throws [com.sparklab.engine.content.ContentValidationException] on invalid content. */
-    suspend fun load(): ContentBundle {
+    private suspend fun loadEnglish(): ContentBundle {
         cached?.let { return it }
         return mutex.withLock {
             cached ?: withContext(io) {

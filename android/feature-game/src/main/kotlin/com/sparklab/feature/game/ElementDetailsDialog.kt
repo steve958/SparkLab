@@ -43,16 +43,14 @@ import com.sparklab.core.ui.R
 import com.sparklab.core.ui.theme.tokenColor
 import com.sparklab.engine.chem.Bohr
 import com.sparklab.engine.model.Element
+import com.sparklab.engine.model.ElementCategory
+import com.sparklab.engine.model.MatterState
 
 /**
  * Property sheet for the selected atom's element: port of
  * components/AtomDetailsModal.tsx. It shows the numbers behind the Bohr
  * view (protons and neutrons in the nucleus, the shell occupancy) plus the
  * periodic-table properties.
- *
- * As on the web, the element name, category and the "Did you know?"
- * sentence are English (content has no translations for them yet); the
- * labels are localized.
  */
 @Composable
 fun ElementDetailsDialog(element: Element, onClose: () -> Unit) {
@@ -79,7 +77,7 @@ fun ElementDetailsDialog(element: Element, onClose: () -> Unit) {
                             modifier = Modifier.semantics { heading() },
                         )
                         Text(
-                            "#${element.atomicNumber} · ${element.category.name.lowercase().replace('_', ' ')}",
+                            "#${element.atomicNumber} · ${stringResource(element.category.label())}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -124,7 +122,7 @@ fun ElementDetailsDialog(element: Element, onClose: () -> Unit) {
                 SectionLabel(stringResource(R.string.atom_details_properties))
                 val props = listOf(
                     stringResource(R.string.atom_details_atomic_weight) to "${jsNumber(element.standardAtomicWeight)} u",
-                    stringResource(R.string.atom_details_state_at_stp) to element.stateAtStp.name.lowercase().replaceFirstChar(Char::uppercase),
+                    stringResource(R.string.atom_details_state_at_stp) to stringResource(element.stateAtStp.label()),
                     stringResource(R.string.atom_details_group) to (element.group?.toString() ?: "—"),
                     stringResource(R.string.atom_details_period) to element.period.toString(),
                     stringResource(R.string.atom_details_block) to element.block.name,
@@ -164,11 +162,33 @@ fun ElementDetailsDialog(element: Element, onClose: () -> Unit) {
     }
 }
 
-/** The web's English "Did you know?" sentence, word for word. TODO(i18n): English on the web too. */
-internal fun elementFact(name: String, protons: Int, neutrons: Int, shells: List<Int>): String = buildString {
-    append("$name has $protons proton${if (protons == 1) "" else "s"}")
-    if (neutrons > 0) append(" and $neutrons neutron${if (neutrons == 1) "" else "s"} in its nucleus")
-    append(if (shells.isNotEmpty()) ", with electrons arranged ${shells.joinToString("-")}." else ".")
+/** The web's "Did you know?" sentence. */
+@Composable
+private fun elementFact(name: String, protons: Int, neutrons: Int, shells: List<Int>): String {
+    val p = pluralStringResource(R.plurals.android_fact_protons, protons, protons)
+    val nucleus = if (neutrons > 0) stringResource(R.string.android_fact_nucleus, name, p, pluralStringResource(R.plurals.android_fact_neutrons, neutrons, neutrons))
+    else stringResource(R.string.android_fact_protons_only, name, p)
+    return if (shells.isEmpty()) "$nucleus." else stringResource(R.string.android_fact_shells, nucleus, shells.joinToString("-"))
+}
+
+private fun MatterState.label() = when (this) {
+    MatterState.SOLID -> R.string.android_state_solid
+    MatterState.LIQUID -> R.string.android_state_liquid
+    MatterState.GAS -> R.string.android_state_gas
+}
+
+private fun ElementCategory.label() = when (this) {
+    ElementCategory.ALKALI_METAL -> R.string.android_category_alkali_metal
+    ElementCategory.ALKALINE_EARTH_METAL -> R.string.android_category_alkaline_earth_metal
+    ElementCategory.TRANSITION_METAL -> R.string.android_category_transition_metal
+    ElementCategory.POST_TRANSITION_METAL -> R.string.android_category_post_transition_metal
+    ElementCategory.METALLOID -> R.string.android_category_metalloid
+    ElementCategory.NONMETAL -> R.string.android_category_nonmetal
+    ElementCategory.HALOGEN -> R.string.android_category_halogen
+    ElementCategory.NOBLE_GAS -> R.string.android_category_noble_gas
+    ElementCategory.LANTHANIDE -> R.string.android_category_lanthanide
+    ElementCategory.ACTINIDE -> R.string.android_category_actinide
+    ElementCategory.UNKNOWN -> R.string.android_category_unknown
 }
 
 /** Formats a number the way JavaScript's String(n) does for these values (4.0 → "4", 1.008 → "1.008"). */

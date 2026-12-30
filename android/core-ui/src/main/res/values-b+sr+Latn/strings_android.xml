@@ -35,4 +35,39 @@
     <string name="android_reaction_hint_swipe">Stavi prst na atom koji svetli i prevuci preko ostalih da napraviš %1$s.</string>
     <string name="android_reaction_in">Ušlo</string>
     <string name="android_reaction_out">Izašlo</string>
+    <!-- Texts the web has only in English, inside its code. -->
+    <string name="android_bond_upgraded_double">Veza je ojačana u dvostruku.</string>
+    <string name="android_bond_upgraded_triple">Veza je ojačana u trostruku.</string>
+    <string name="android_bond_strongest">Ova veza je već najjača moguća.</string>
+    <string name="android_password_short">Upotrebi najmanje 8 znakova.</string>
+    <string name="android_password_long">Upotrebi manje od 200 znakova.</string>
+    <string name="android_account_exists">Nalog sa tom adresom već postoji.</string>
+    <string name="android_fact_nucleus">%1$s ima %2$s i %3$s u jezgru</string>
+    <string name="android_fact_protons_only">%1$s ima %2$s u jezgru</string>
+    <string name="android_fact_shells">%1$s. Raspored elektrona po ljuskama: %2$s.</string>
+    <string name="android_state_solid">Čvrsto</string>
+    <string name="android_state_liquid">Tečno</string>
+    <string name="android_state_gas">Gasovito</string>
+    <string name="android_category_alkali_metal">alkalni metal</string>
+    <string name="android_category_alkaline_earth_metal">zemnoalkalni metal</string>
+    <string name="android_category_transition_metal">prelazni metal</string>
+    <string name="android_category_post_transition_metal">postprelazni metal</string>
+    <string name="android_category_metalloid">metaloid</string>
+    <string name="android_category_nonmetal">nemetal</string>
+    <string name="android_category_halogen">halogen</string>
+    <string name="android_category_noble_gas">plemeniti gas</string>
+    <string name="android_category_lanthanide">lantanoid</string>
+    <string name="android_category_actinide">aktinoid</string>
+    <string name="android_category_unknown">nepoznato</string>
+    <plurals name="android_fact_protons">
+        <item quantity="one">%1$d proton</item>
+        <item quantity="few">%1$d protona</item>
+        <item quantity="other">%1$d protona</item>
+    </plurals>
+    <plurals name="android_fact_neutrons">
+        <item quantity="one">%1$d neutron</item>
+        <item quantity="few">%1$d neutrona</item>
+        <item quantity="other">%1$d neutrona</item>
+    </plurals>
+    <string name="android_built_molecule">Napravljeno: %1$s!</string>
 </resources>

@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +44,7 @@ data class HomeState(
     val current: PlayerProfile? = null,
     val stats: LabStats = LabStats(),
     val currentQuest: Quest? = null,
+    val content: ContentBundle? = null,
 ) {
     /** New profiles start with onboardingCompleted = false; null (legacy) counts as done. */
     val needsOnboarding get() = current?.onboardingCompleted == false
@@ -63,7 +63,7 @@ class HomeViewModel @Inject constructor(
     private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
-    private val content = flow { emit(contentRepository.load()) }
+    private val content = contentRepository.localized
 
     private val stats = profileRepository.currentProfile.flatMapLatest { profile ->
         if (profile == null) flowOf(LabStats())
@@ -83,6 +83,7 @@ class HomeViewModel @Inject constructor(
             current = current,
             stats = stats,
             currentQuest = currentQuest(bundle, stats.progress),
+            content = bundle,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 

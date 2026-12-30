@@ -10,6 +10,7 @@ import com.sparklab.core.ui.sound.SoundEffects
 import com.sparklab.data.GameRepository
 import com.sparklab.data.ProfileRepository
 import com.sparklab.engine.content.ContentBundle
+import com.sparklab.engine.content.ContentLocalizer
 import com.sparklab.engine.chem.validateSceneMolecule
 import com.sparklab.engine.game.AnalysisContext
 import com.sparklab.engine.game.BadgeEvalContext
@@ -83,6 +84,10 @@ class GameViewModel @Inject constructor(
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
     private lateinit var content: ContentBundle
+    private var localizer: ContentLocalizer = ContentLocalizer.NONE
+
+    /** Text written by the engine, in the current language. */
+    private fun engineText(english: String) = UiText.Plain(localizer.message(english))
     private var profile: PlayerProfile? = null
     private var startedMissionId: String? = null
     private var startTime = System.currentTimeMillis()
@@ -112,6 +117,7 @@ class GameViewModel @Inject constructor(
         startedMissionId = missionId
         viewModelScope.launch {
             content = contentRepository.load()
+            localizer = contentRepository.localizer()
             profile = profileRepository.currentProfile.first()
             val mission = content.missionById(missionId)
             if (mission == null) {
@@ -149,6 +155,7 @@ class GameViewModel @Inject constructor(
         startedMissionId = SANDBOX_ID
         viewModelScope.launch {
             content = contentRepository.load()
+            localizer = contentRepository.localizer()
             profile = profileRepository.currentProfile.first()
             val mission = Mission(
                 missionId = SANDBOX_ID,
@@ -195,7 +202,7 @@ class GameViewModel @Inject constructor(
             }
             val name = content.moleculeById(matchedId)?.displayName
             // Guests have nothing to save to (the screen says so); they still get the success message.
-            val recorded = p == null || gameRepository.addDiscovery(p.id, DiscoveryKind.SANDBOX_MOLECULE, matchedId, name ?: matchedId, result.explanation) != null
+            val recorded = p == null || gameRepository.addDiscovery(p.id, DiscoveryKind.SANDBOX_MOLECULE, matchedId, name ?: matchedId, localizer.message(result.explanation)) != null
             showFeedback(
                 if (recorded) UiText.Res(R.string.sandbox_saved, listOf(name ?: appContext.getString(R.string.sandbox_saved_default_name)))
                 else UiText.Res(R.string.sandbox_already_saved),
@@ -281,17 +288,16 @@ class GameViewModel @Inject constructor(
                 updateScene { SceneTidy.edit(it, listOf(SceneCommand.RemoveBond(plan.existing), SceneCommand.AddBond(upgraded)), listOf(previous, atomId), ::atomRadius) }
                 // The web upgrades via removeBond + addBond, so the bond sound plays here too.
                 sounds.play(bondSound(plan.bondType))
-                // TODO(i18n): English on the web too.
-                showFeedback(UiText.Plain("Upgraded to a ${plan.bondType.shortName()} bond."), FeedbackType.INFO)
+                showFeedback(UiText.Res(plan.bondType.upgradedMessage()), FeedbackType.INFO)
                 select(null)
             }
             is BondPlan.AlreadyStrongest -> {
-                showFeedback(UiText.Plain("This bond is already as strong as it can be."), FeedbackType.INFO)
+                showFeedback(UiText.Res(R.string.android_bond_strongest), FeedbackType.INFO)
                 select(null)
             }
             is BondPlan.Refused -> {
                 select(atomId = atomId)
-                showFeedback(UiText.Plain(plan.explanation), FeedbackType.ERROR)
+                showFeedback(engineText(plan.explanation), FeedbackType.ERROR)
             }
         }
     }
@@ -465,7 +471,7 @@ class GameViewModel @Inject constructor(
         if (!canReact()) return
         select(null)
         if (bonds.isEmpty()) {
-            refusal?.let { showFeedback(UiText.Plain(it), FeedbackType.ERROR) }
+            refusal?.let { showFeedback(engineText(it), FeedbackType.ERROR) }
             return
         }
         clearHelp()
@@ -491,7 +497,7 @@ class GameViewModel @Inject constructor(
             ReactionChamber.Join.Passed -> select(atomId)
             is ReactionChamber.Join.Refused -> {
                 select(atomId)
-                showFeedback(UiText.Plain(join.explanation), FeedbackType.ERROR)
+                showFeedback(engineText(join.explanation), FeedbackType.ERROR)
             }
         }
     }
@@ -552,7 +558,7 @@ class GameViewModel @Inject constructor(
         }
         if (chamber != null) clearHelp()
         val hint = chamber?.let { chamberHint(it, s) }
-            ?: generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts).let { HintUi(UiText.Plain(it.text), it.action, it.tier, it.highlightAtomIds) }
+            ?: generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts).let { HintUi(engineText(it.text), it.action, it.tier, it.highlightAtomIds) }
         _state.update { it.copy(hint = hint, hintsUsed = it.hintsUsed + 1) }
         profile?.let { p ->
             val outcome = s.attempts.lastOrNull()?.outcome?.let(::serialName) ?: "no-attempt-yet"
@@ -721,7 +727,7 @@ class GameViewModel @Inject constructor(
 
     private fun CheckMessage.toUiText(): UiText = when (this) {
         is CheckMessage.ContentExplanations -> content.explanationText(keys)?.let { UiText.Plain(it) } ?: fallback.toUiText()
-        is CheckMessage.EngineText -> UiText.Plain(text)
+        is CheckMessage.EngineText -> engineText(text)
         CheckMessage.GreatJob -> UiText.Res(R.string.game_great_job)
         CheckMessage.BuildAtomSuccess -> UiText.Res(R.string.game_build_atom_success)
         CheckMessage.BuildAtomFail -> UiText.Res(R.string.game_build_atom_fail)
@@ -750,11 +756,10 @@ class GameViewModel @Inject constructor(
     }
 }
 
-private fun BondType.shortName() = when (this) {
-    BondType.IONIC -> "ionic"
-    BondType.COVALENT_SINGLE -> "single"
-    BondType.COVALENT_DOUBLE -> "double"
-    BondType.COVALENT_TRIPLE -> "triple"
+private fun BondType.upgradedMessage() = when (this) {
+    BondType.COVALENT_TRIPLE -> R.string.android_bond_upgraded_triple
+    // Only double and triple are upgrades; the engine never "upgrades" to a single or ionic bond.
+    else -> R.string.android_bond_upgraded_double
 }
 
 /** Web CanvasAccessibilityOverlay: "nearest" means within 150 scene units. */

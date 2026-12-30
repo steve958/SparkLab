@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,7 +42,7 @@ class WorldsViewModel @Inject constructor(
     private data class PlayerData(val profile: PlayerProfile?, val progress: List<MissionProgress>, val mastery: List<MasteryCheckResult>)
 
     val state: StateFlow<WorldsState> = combine(
-        flow { emit(contentRepository.load()) },
+        contentRepository.localized,
         profileRepository.currentProfile.flatMapLatest { p ->
             if (p == null) flowOf(PlayerData(null, gameRepository.guestProgress.toList(), emptyList()))
             else combine(gameRepository.progress(p.id), gameRepository.observeMastery(p.id)) { pr, m -> PlayerData(p, pr, m) }

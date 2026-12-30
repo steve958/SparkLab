@@ -47,6 +47,7 @@ import com.sparklab.core.ui.R
 import com.sparklab.core.ui.components.AvatarBadge
 import com.sparklab.core.ui.theme.TouchTargets
 import com.sparklab.core.ui.theme.parseHexColor
+import com.sparklab.engine.content.ContentBundle
 import com.sparklab.engine.content.ContentLocalizer
 import com.sparklab.engine.model.PlayerProfile
 
@@ -63,6 +64,7 @@ fun LabHubScreen(
     stats: LabStats,
     quest: Quest?,
     localizer: ContentLocalizer,
+    content: ContentBundle?,
     onPlayMission: (String) -> Unit,
     onNavigate: (HomeDestination) -> Unit,
     onSwitchPlayer: () -> Unit,
@@ -131,9 +133,9 @@ fun LabHubScreen(
                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Icon(Icons.Filled.AutoStories, contentDescription = null, tint = Color(0xFF0284C7))
                                     Column {
-                                        // Labels are captured at discovery time (web: mission title), so they're stored text.
-                                        Text(d.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(d.explanation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val text = discoveryText(d, content)
+                                        Text(text.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(text.explanation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }

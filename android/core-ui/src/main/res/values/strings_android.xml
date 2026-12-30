@@ -44,4 +44,37 @@
     <!-- Row labels of the atom dots: went in / came out. -->
     <string name="android_reaction_in">In</string>
     <string name="android_reaction_out">Out</string>
+    <!-- Texts the web has only in English, inside its code. -->
+    <string name="android_bond_upgraded_double">Upgraded to a double bond.</string>
+    <string name="android_bond_upgraded_triple">Upgraded to a triple bond.</string>
+    <string name="android_bond_strongest">This bond is already as strong as it can be.</string>
+    <string name="android_password_short">Use at least 8 characters.</string>
+    <string name="android_password_long">Keep it under 200 characters.</string>
+    <string name="android_account_exists">An account with that email already exists.</string>
+    <string name="android_fact_nucleus">%1$s has %2$s and %3$s in its nucleus</string>
+    <string name="android_fact_protons_only">%1$s has %2$s</string>
+    <string name="android_fact_shells">%1$s, with electrons arranged %2$s.</string>
+    <string name="android_state_solid">Solid</string>
+    <string name="android_state_liquid">Liquid</string>
+    <string name="android_state_gas">Gas</string>
+    <string name="android_category_alkali_metal">alkali metal</string>
+    <string name="android_category_alkaline_earth_metal">alkaline earth metal</string>
+    <string name="android_category_transition_metal">transition metal</string>
+    <string name="android_category_post_transition_metal">post transition metal</string>
+    <string name="android_category_metalloid">metalloid</string>
+    <string name="android_category_nonmetal">nonmetal</string>
+    <string name="android_category_halogen">halogen</string>
+    <string name="android_category_noble_gas">noble gas</string>
+    <string name="android_category_lanthanide">lanthanide</string>
+    <string name="android_category_actinide">actinide</string>
+    <string name="android_category_unknown">unknown</string>
+    <plurals name="android_fact_protons">
+        <item quantity="one">%1$d proton</item>
+        <item quantity="other">%1$d protons</item>
+    </plurals>
+    <plurals name="android_fact_neutrons">
+        <item quantity="one">%1$d neutron</item>
+        <item quantity="other">%1$d neutrons</item>
+    </plurals>
+    <string name="android_built_molecule">You built %1$s!</string>
 </resources>

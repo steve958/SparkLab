@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appViewModel.setLocale(resources.configuration.locales[0])
         enableEdgeToEdge()
         setContent {
             val settings by appViewModel.settings.collectAsStateWithLifecycle()

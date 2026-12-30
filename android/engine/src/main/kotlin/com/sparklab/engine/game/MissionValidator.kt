@@ -74,6 +74,16 @@ object MissionValidator {
             else -> MissionCheckResult(false, CheckMessage.NotCheckable)
         }
 
+    /** What a win says, without needing the scene: used to show old notebook entries in the current language. */
+    fun successMessage(mission: Mission): CheckMessage? = when (mission.objectiveType) {
+        MissionObjectiveType.BUILD_MOLECULE -> CheckMessage.ContentExplanations(requiredMolecules(mission).map { "explanation_$it" }, CheckMessage.GreatJob)
+        MissionObjectiveType.BUILD_ATOM -> CheckMessage.BuildAtomSuccess
+        MissionObjectiveType.COUNT_ATOMS -> CheckMessage.CountAtomsSuccess
+        MissionObjectiveType.RUN_REACTION -> mission.successConditions.filterIsInstance<SuccessCondition.RunReaction>().firstOrNull()
+            ?.let { CheckMessage.ContentExplanations(listOf("explanation_${it.targetReactionId}"), CheckMessage.GreatJob) }
+        else -> null
+    }
+
     /** Required molecule ids from the success conditions (falls back to allowedMolecules[0]). */
     fun requiredMolecules(mission: Mission): List<String> =
         mission.successConditions.filterIsInstance<SuccessCondition.BuildMolecule>().map { it.targetMoleculeId }

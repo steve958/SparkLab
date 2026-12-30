@@ -47,6 +47,7 @@ fun HomeScreen(
             stats = state.stats,
             quest = state.currentQuest,
             localizer = localizer,
+            content = state.content,
             onPlayMission = onPlayMission,
             onNavigate = onNavigate,
             onSwitchPlayer = viewModel::switchPlayer,

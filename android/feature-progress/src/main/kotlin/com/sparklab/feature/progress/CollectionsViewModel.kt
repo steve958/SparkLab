@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -44,7 +43,7 @@ class CollectionsViewModel @Inject constructor(
     private data class ProfileData(val profile: PlayerProfile?, val discoveries: List<Discovery>, val badgeIds: Set<String>)
 
     val state: StateFlow<CollectionsState> = combine(
-        flow { emit(contentRepository.load()) },
+        contentRepository.localized,
         profileRepository.currentProfile.flatMapLatest { p ->
             if (p == null) flowOf(ProfileData(null, emptyList(), emptySet()))
             else combine(gameRepository.observeDiscoveries(p.id), gameRepository.observeBadges(p.id)) { d, b ->

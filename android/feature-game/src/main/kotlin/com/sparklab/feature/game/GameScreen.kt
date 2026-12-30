@@ -445,12 +445,16 @@ private fun BottomBar(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
                     modifier = Modifier.heightIn(min = TouchTargets.Min),
                 ) {
-                    Icon(Icons.Filled.ViewInAr, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.game_view_3d), maxLines = 1)
+                    // Icon only while an atom is selected: its element button needs the room on a phone.
+                    val label = stringResource(R.string.game_view_3d)
+                    Icon(Icons.Filled.ViewInAr, contentDescription = label.takeIf { selectedElement != null })
+                    if (selectedElement == null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(label, maxLines = 1)
+                    }
                 }
             }
-            selectedElement?.let { ElementInfoButton(it, onElementInfo, Modifier.weight(1f, fill = false)) }
+            selectedElement?.let { ElementInfoButton(it, onElementInfo, Modifier.weight(1f, fill = false), short = has3d) }
         }
         Spacer(Modifier.width(8.dp))
         Button(onClick = onCheck, enabled = checkEnabled, modifier = Modifier.heightIn(min = TouchTargets.Primary)) {
@@ -634,7 +638,7 @@ private fun Coachmark(text: String, pointsUp: Boolean, onDismiss: () -> Unit, mo
  * [ElementDetailsDialog]. Shown only while an atom is selected.
  */
 @Composable
-private fun ElementInfoButton(element: Element, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ElementInfoButton(element: Element, onClick: () -> Unit, modifier: Modifier = Modifier, short: Boolean = false) {
     val description = stringResource(R.string.game_show_element_details, element.name)
     FilledTonalButton(
         onClick = onClick,
@@ -644,7 +648,7 @@ private fun ElementInfoButton(element: Element, onClick: () -> Unit, modifier: M
     ) {
         Icon(Icons.Filled.Info, contentDescription = null)
         Spacer(Modifier.width(6.dp))
-        Text(element.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (short) element.symbol else element.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

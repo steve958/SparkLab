@@ -8,6 +8,7 @@ import com.sparklab.data.ProfileRepository
 import com.sparklab.data.SettingsRepository
 import com.sparklab.engine.model.PlayerSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -65,14 +67,18 @@ class AppViewModel @Inject constructor(
 
     suspend fun localizer(locale: Locale): ContentLocalizer = contentRepository.localizer(locale)
 
+    /** Called by the activity on every (re)creation, so before its first frame and after a language change. */
+    fun setLocale(locale: Locale) = contentRepository.setLocale(locale)
+
+    private var loading: Job? = null
+
     fun loadContent() {
         _content.value = ContentState.Loading
-        viewModelScope.launch {
-            _content.value = runCatching { contentRepository.load() }
-                .fold(
-                    onSuccess = { ContentState.Ready(it) },
-                    onFailure = { ContentState.Failed(it.message ?: it.toString()) },
-                )
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            contentRepository.localized
+                .catch { _content.value = ContentState.Failed(it.message ?: it.toString()) }
+                .collect { _content.value = ContentState.Ready(it) }
         }
     }
 }

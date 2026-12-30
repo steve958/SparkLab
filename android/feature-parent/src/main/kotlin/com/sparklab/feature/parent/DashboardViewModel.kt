@@ -29,10 +29,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** An error that is either a resource (localized) or a message from the web's auth code (English). */
+/** An error that is either a resource (localized) or, if unknown, the auth code's own English message. */
 sealed interface AuthError {
     data class Res(@StringRes val id: Int) : AuthError
     data class Plain(val text: String) : AuthError
+}
+
+/** The auth code (web parity) speaks English; these are all its messages. */
+private fun authError(english: String): AuthError = when (english) {
+    "Use at least 8 characters." -> AuthError.Res(R.string.android_password_short)
+    "Keep it under 200 characters." -> AuthError.Res(R.string.android_password_long)
+    "Please enter a valid email address." -> AuthError.Res(R.string.dashboard_invalid_email)
+    "An account with that email already exists." -> AuthError.Res(R.string.android_account_exists)
+    else -> AuthError.Plain(english)
 }
 
 enum class GateMode { CHECKING, CREATE, SIGN_IN }
@@ -113,14 +122,14 @@ class DashboardViewModel @Inject constructor(
             val error: AuthError? = try {
                 if (mode == GateMode.CREATE) {
                     val policy = ParentAuth.validatePassword(password)
-                    if (!policy.ok) AuthError.Plain(policy.reasons.joinToString(" "))
+                    if (!policy.ok) authError(policy.reasons.first())
                     else { sessions.signIn(accounts.create(email, password)); null }
                 } else {
                     if (accounts.verify(email, password)) { sessions.signIn(ParentAuth.normalizeEmail(email)); null }
                     else AuthError.Res(R.string.dashboard_wrong_credentials)
                 }
             } catch (e: IllegalArgumentException) {
-                AuthError.Plain(e.message ?: "")
+                authError(e.message ?: "")
             } catch (e: Exception) {
                 AuthError.Res(R.string.dashboard_generic_error)
             }

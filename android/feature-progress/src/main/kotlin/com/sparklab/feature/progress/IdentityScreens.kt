@@ -86,7 +86,7 @@ fun NotebookScreen(onBack: () -> Unit, onPickMission: () -> Unit, viewModel: Col
                 item { EmptyNotebook(onPickMission) }
             }
             items(state.discoveries, key = { it.id }) { d ->
-                DiscoveryCard(d, CollectionsViewModel.moleculeFor(d, content), content::elementBySymbol, dateFormat.format(Date(d.createdAt)))
+                DiscoveryCard(d, discoveryText(d, content), CollectionsViewModel.moleculeFor(d, content), content::elementBySymbol, dateFormat.format(Date(d.createdAt)))
             }
         }
     }
@@ -112,6 +112,7 @@ private fun EmptyNotebook(onPickMission: () -> Unit) {
 @Composable
 private fun DiscoveryCard(
     d: Discovery,
+    text: DiscoveryText,
     molecule: com.sparklab.engine.model.Molecule?,
     elementFor: (String) -> com.sparklab.engine.model.Element?,
     date: String,
@@ -143,9 +144,8 @@ private fun DiscoveryCard(
                 }
             }
             Column(Modifier.weight(1f)) {
-                // Label and explanation are stored text captured at discovery time (as on the web).
-                Text(d.label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text(d.explanation, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text.label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(text.explanation, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.size(6.dp))
                 Text(
                     listOfNotNull(kind, molecule?.formulaHill, date).joinToString(" · ").uppercase(),
@@ -160,7 +160,7 @@ private fun DiscoveryCard(
 /**
  * Every badge, earned ones in colour and locked ones in grey with a lock.
  * Port of src/app/badges/page.tsx. Titles and descriptions come from
- * badges.json (English, as on the web).
+ * badges.json, translated by ContentLocalizer.
  */
 @Composable
 fun BadgesScreen(onBack: () -> Unit, viewModel: CollectionsViewModel = hiltViewModel()) {

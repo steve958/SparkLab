@@ -83,7 +83,7 @@
   },
   "game": {
     "hint": "Savet",
-    "hide_hint": "Sakrij savet",
+    "hide_hint": "Sakrij",
     "undo": "Poništi",
     "redo": "Ponovi",
     "reset": "Resetuj",
@@ -105,9 +105,9 @@
     "dismiss_feedback": "Odbaci",
     "build": "Napravi",
     "build_both": "Napravi oba",
-    "add_atom_aria": "Dodaj atom {{name}}",
+    "add_atom_aria": "Dodaj atom: {{name}}",
     "add_atom_to_side_aria": "Dodaj atom {{name}} u {{side}}",
-    "show_element_details": "Prikaži detalje elementa {{name}}",
+    "show_element_details": "Prikaži detalje: {{name}}",
     "show_me": "Pokaži",
     "first_clear": "Prvo rešeno!",
     "new_best": "Novi rekord",
@@ -132,11 +132,11 @@
     "build_atom_success": "Tačno si napravio atom!",
     "build_atom_fail": "Napravi atom sa pravim brojem čestica.",
     "count_atoms_success": "Postavio si tačan broj svakog atoma!",
-    "count_atoms_fail": "Imaš {{have}} atoma {{element}} — cilj je {{target}}.",
+    "count_atoms_fail": "{{element}}: na tabli je {{have}}, a cilj je {{target}}.",
     "reaction_not_found": "Reakcija nije pronađena u sadržaju.",
     "checking": "Proveravam...",
     "great_job": "Bravo!",
-    "wrong_molecule": "To je {{built}}, ali ovaj zadatak traži {{target}}.",
+    "wrong_molecule": "Napravljeno: {{built}}. Ovaj zadatak traži: {{target}}.",
     "restored_scene": "Evo te ponovo! Tvoja poslednja gradnja je i dalje tu."
   },
   "feedback": {
@@ -348,7 +348,7 @@
     "clear_scene": "Obriši scenu",
     "save_creation": "Sačuvaj kreaciju",
     "empty_scene": "Tvoj radni sto je prazan — prvo dodaj nekoliko atoma.",
-    "saved": "{{name}} sačuvano u svesku!",
+    "saved": "Sačuvano u svesku: {{name}}!",
     "saved_default_name": "tvoja kreacija",
     "already_saved": "Već je u svesci — probaj nešto novo.",
     "unknown_molecule": "Još ne prepoznajemo ovaj molekul — nastavi da eksperimentišeš!"
@@ -386,123 +386,363 @@
     "missions": {
       "f01_build_h_atom": {
         "title": "Napravi atom vodonika",
-        "brief": "Vodonik je najjednostavniji atom. Ima 1 proton i 1 elektron. Možeš li ga napraviti?"
+        "brief": "Vodonik je najjednostavniji atom. Ima 1 proton i 1 elektron. Možeš li ga napraviti?",
+        "quiz": {
+          "question": "Koliko protona ima atom vodonika?",
+          "options": [
+            "1",
+            "2",
+            "0"
+          ]
+        }
       },
       "f02_make_water": {
         "title": "Napravi vodu",
-        "brief": "Voda se sastoji od 2 atoma vodonika i 1 atoma kiseonika. Poveži ih vezama!"
+        "brief": "Voda se sastoji od 2 atoma vodonika i 1 atoma kiseonika. Poveži ih vezama!",
+        "quiz": {
+          "question": "Zašto se vodonik i kiseonik drže zajedno i čine vodu?",
+          "options": [
+            "Dele elektrone",
+            "Privlače ih mali magneti",
+            "Voda je samo jedan veliki atom"
+          ]
+        }
       },
       "f03_make_methane": {
         "title": "Napravi metan",
-        "brief": "Metan je gas sa 1 ugljenikom i 4 vodonika. Glavni je sastojak prirodnog gasa."
+        "brief": "Metan je gas sa 1 ugljenikom i 4 vodonika. Glavni je sastojak prirodnog gasa.",
+        "quiz": {
+          "question": "Koliko veza pravi ugljenik u metanu?",
+          "options": [
+            "4",
+            "2",
+            "1"
+          ]
+        }
       },
       "f04_count_particles": {
         "title": "Prebroj čestice",
-        "brief": "Molekul vode ima 2 atoma vodonika i 1 atom kiseonika. Postavi tačno toliko na platno da prikažeš broj, pa pritisni Proveri."
+        "brief": "Molekul vode ima 2 atoma vodonika i 1 atom kiseonika. Postavi tačno toliko na platno da prikažeš broj, pa pritisni Proveri.",
+        "quiz": {
+          "question": "Koliko atoma ima u jednom molekulu vode?",
+          "options": [
+            "3",
+            "2",
+            "4"
+          ]
+        }
       },
       "f05_make_co2": {
         "title": "Ugljen-dioksid",
-        "brief": "Ugljen-dioksid ima 1 ugljenik i 2 atoma kiseonika. Veze su posebno jake — možeš li ih napraviti?"
+        "brief": "Ugljen-dioksid ima 1 ugljenik i 2 atoma kiseonika. Veze su posebno jake — možeš li ih napraviti?",
+        "quiz": {
+          "question": "Kakve veze povezuju ugljenik i kiseonik u CO₂?",
+          "options": [
+            "Dvostruke veze",
+            "Jednostruke veze",
+            "Trostruke veze"
+          ]
+        }
       },
       "f06_helium_atom": {
         "title": "Napravi atom helijuma",
-        "brief": "Helijum puni rođendanske balone jer je lakši od vazduha. Ima 2 protona i 2 elektrona."
+        "brief": "Helijum puni rođendanske balone jer je lakši od vazduha. Ima 2 protona i 2 elektrona.",
+        "quiz": {
+          "question": "Koliko elektrona ima neutralan atom helijuma?",
+          "options": [
+            "2",
+            "1",
+            "4"
+          ]
+        }
       },
       "f07_oxygen_atom": {
         "title": "Napravi atom kiseonika",
-        "brief": "Kiseonik je gas koji udišeš. Ima 8 protona. Napravi neutralan atom kiseonika!"
+        "brief": "Kiseonik je gas koji udišeš. Ima 8 protona. Napravi neutralan atom kiseonika!",
+        "quiz": {
+          "question": "Koliko protona ima atom kiseonika?",
+          "options": [
+            "8",
+            "6",
+            "2"
+          ]
+        }
       },
       "f08_carbon_atom": {
         "title": "Napravi atom ugljenika",
-        "brief": "Ugljenik je u olovkama, dijamantima i u svakom živom biću. Napravi neutralan atom ugljenika (6 protona, 6 elektrona)."
+        "brief": "Ugljenik je u olovkama, dijamantima i u svakom živom biću. Napravi neutralan atom ugljenika (6 protona, 6 elektrona).",
+        "quiz": {
+          "question": "Neutralan atom ugljenika ima 6 protona. Koliko ima elektrona?",
+          "options": [
+            "6",
+            "4",
+            "8"
+          ]
+        }
       },
       "f09_make_h2_gas": {
         "title": "Vodonikov gas",
-        "brief": "Dva atoma vodonika mogu da dele jednu vezu i postanu molekul vodonikovog gasa (H₂). Probaj!"
+        "brief": "Dva atoma vodonika mogu da dele jednu vezu i postanu molekul vodonikovog gasa (H₂). Probaj!",
+        "quiz": {
+          "question": "Koliko veza povezuje dva vodonika u H₂?",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ]
+        }
       },
       "f10_make_o2_gas": {
         "title": "Kiseonik gas",
-        "brief": "Kiseonik u vazduhu dolazi u parovima (O₂). Dva atoma dele jaču dvostruku vezu. Napravi ga!"
+        "brief": "Kiseonik u vazduhu dolazi u parovima (O₂). Dva atoma dele jaču dvostruku vezu. Napravi ga!",
+        "quiz": {
+          "question": "Kakva veza drži dva kiseonika zajedno u O₂?",
+          "options": [
+            "Dvostruka veza",
+            "Jednostruka veza",
+            "Trostruka veza"
+          ]
+        }
       },
       "c01_form_nacl": {
         "title": "Napravi natrijum-hlorid",
-        "brief": "Natrijum i hlor formiraju jonsku vezu. Natrijum daje elektron, a hlor ga uzima. Napravi kristal soli!"
+        "brief": "Natrijum i hlor formiraju jonsku vezu. Natrijum daje elektron, a hlor ga uzima. Napravi kristal soli!",
+        "quiz": {
+          "question": "Šta se dešava sa elektronima kada natrijum i hlor grade so?",
+          "options": [
+            "Natrijum daje elektron hloru",
+            "Podjednako dele elektrone",
+            "Hlor daje elektron natrijumu"
+          ]
+        }
       },
       "c02_conserve_atoms": {
         "title": "Sačuvaj atome",
-        "brief": "U hemijskoj reakciji atomi se preraspoređuju ali nikada ne nastaju i ne nestaju. Proveri da reakcija ima iste atome sa obe strane!"
+        "brief": "U hemijskoj reakciji atomi se preraspoređuju ali nikada ne nastaju i ne nestaju. Proveri da reakcija ima iste atome sa obe strane!",
+        "quiz": {
+          "question": "Šta važi za svaku hemijsku reakciju?",
+          "options": [
+            "Atomi se preraspoređuju, ali ne nastaju i ne nestaju",
+            "Novi atomi nastaju od energije",
+            "Neki atomi nestanu bez traga"
+          ]
+        }
       },
       "c03_ionic_vs_covalent": {
         "title": "Jonska protiv kovalentne",
-        "brief": "Neki atomi dele elektrone. Drugi ih razmenjuju. Možeš li da prepoznaš koja je koja? Napravi obe vrste veza!"
+        "brief": "Neki atomi dele elektrone. Drugi ih razmenjuju. Možeš li da prepoznaš koja je koja? Napravi obe vrste veza!",
+        "quiz": {
+          "question": "Koja je glavna razlika između jonske i kovalentne veze?",
+          "options": [
+            "U jonskoj vezi elektroni prelaze, a u kovalentnoj se dele",
+            "U obe elektroni prelaze",
+            "Kovalentne veze postoje samo između metala"
+          ]
+        }
       },
       "c04_make_ammonia": {
         "title": "Napravi amonijak",
-        "brief": "Amonijak je NH₃. Azot i vodonik dele elektrone da popune svoje spoljne ljuske. Napravi ga!"
+        "brief": "Amonijak je NH₃. Azot i vodonik dele elektrone da popune svoje spoljne ljuske. Napravi ga!",
+        "quiz": {
+          "question": "Koliko je atoma vodonika povezano sa azotom u amonijaku?",
+          "options": [
+            "3",
+            "4",
+            "2"
+          ]
+        }
       },
       "c05_nitrogen_triple": {
         "title": "Trostruka veza",
-        "brief": "Azotni gas ima jednu od najjačih veza u prirodi — trostruku vezu! Možeš li je napraviti?"
+        "brief": "Azotni gas ima jednu od najjačih veza u prirodi — trostruku vezu! Možeš li je napraviti?",
+        "quiz": {
+          "question": "Koliko se parova elektrona deli u trostrukoj vezi?",
+          "options": [
+            "3",
+            "1",
+            "2"
+          ]
+        }
       },
       "c06_hcl_formation": {
         "title": "Hlorovodonik",
-        "brief": "Vodonik i hlor reaguju i grade gas hlorovodonika. Napravi reaktante levo i proizvode desno!"
+        "brief": "Vodonik i hlor reaguju i grade gas hlorovodonika. Napravi reaktante levo i proizvode desno!",
+        "quiz": {
+          "question": "Koliko molekula HCl nastaje kada reaguju jedan H₂ i jedan Cl₂?",
+          "options": [
+            "2",
+            "1",
+            "4"
+          ]
+        }
       },
       "c07_methane_combustion": {
         "title": "Sagorevanje metana",
-        "brief": "Kada metan sagoreva, spaja se sa kiseonikom i daje ugljen-dioksid i vodu. Prikaži ovu reakciju i proveri da su atomi sačuvani!"
+        "brief": "Kada metan sagoreva, spaja se sa kiseonikom i daje ugljen-dioksid i vodu. Prikaži ovu reakciju i proveri da su atomi sačuvani!",
+        "quiz": {
+          "question": "Koji proizvodi nastaju kada metan gori u kiseoniku?",
+          "options": [
+            "Ugljen-dioksid i voda",
+            "Samo ugljen-dioksid",
+            "Gasovi vodonik i kiseonik"
+          ]
+        }
       },
       "c08_ammonia_formation": {
         "title": "Sinteza amonijaka",
-        "brief": "Azot i vodonik se spajaju u amonijak. Tako se prave veštačka đubriva! Napravi reakciju i sačuvaj atome."
+        "brief": "Azot i vodonik se spajaju u amonijak. Tako se prave veštačka đubriva! Napravi reakciju i sačuvaj atome.",
+        "quiz": {
+          "question": "Koliko je molekula H₂ potrebno da sa jednim N₂ nastane amonijak?",
+          "options": [
+            "3",
+            "2",
+            "1"
+          ]
+        }
       },
       "c09_chlorine_atom": {
         "title": "Napravi atom hlora",
-        "brief": "Hlor ima 17 protona i reaktivan je halogen. Napravi neutralan atom hlora."
+        "brief": "Hlor ima 17 protona i reaktivan je halogen. Napravi neutralan atom hlora.",
+        "quiz": {
+          "question": "Koliko protona ima atom hlora?",
+          "options": [
+            "17",
+            "15",
+            "19"
+          ]
+        }
       },
       "c10_make_cl2_gas": {
         "title": "Hlorni gas",
-        "brief": "Dva atoma hlora dele jednu vezu i grade Cl₂, žuto-zeleni gas koji se koristi za bazene. Napravi ga!"
+        "brief": "Dva atoma hlora dele jednu vezu i grade Cl₂, žuto-zeleni gas koji se koristi za bazene. Napravi ga!",
+        "quiz": {
+          "question": "Kakva je veza između dva hlora u Cl₂?",
+          "options": [
+            "Jednostruka kovalentna veza",
+            "Jonska veza",
+            "Trostruka veza"
+          ]
+        }
       },
       "c11_make_carbon_monoxide": {
         "title": "Ugljen-monoksid",
-        "brief": "Ugljenik i kiseonik mogu da dele trostruku vezu i grade CO. Nevidljiv je i opasan, ali zanimljiva hemija. Napravi molekul!"
+        "brief": "Ugljenik i kiseonik mogu da dele trostruku vezu i grade CO. Nevidljiv je i opasan, ali zanimljiva hemija. Napravi molekul!",
+        "quiz": {
+          "question": "Koliko veza povezuje ugljenik i kiseonik u ugljen-monoksidu (CO)?",
+          "options": [
+            "3",
+            "1",
+            "2"
+          ]
+        }
       },
       "c12_make_hydrogen_peroxide": {
         "title": "Vodonik-peroksid",
-        "brief": "Vodonik-peroksid (H₂O₂) je voda sa jednim dodatnim kiseonikom. U sredini su povezana dva kiseonika, sa po jednim vodonikom na svakom kraju. Napravi ga!"
+        "brief": "Vodonik-peroksid (H₂O₂) je voda sa jednim dodatnim kiseonikom. U sredini su povezana dva kiseonika, sa po jednim vodonikom na svakom kraju. Napravi ga!",
+        "quiz": {
+          "question": "Koliko atoma kiseonika ima u jednom molekulu vodonik-peroksida?",
+          "options": [
+            "2",
+            "1",
+            "3"
+          ]
+        }
       },
       "c11_salt_water": {
         "title": "Slana voda",
-        "brief": "Morska voda je so rastvorena u vodi. Napravi jedan NaCl i tri molekula vode jedan pored drugog — isti atomi koje već znaš, u svakodnevnoj kombinaciji."
+        "brief": "Morska voda je so rastvorena u vodi. Napravi jedan NaCl i tri molekula vode jedan pored drugog — isti atomi koje već znaš, u svakodnevnoj kombinaciji.",
+        "quiz": {
+          "question": "Zašto se so ne vezuje za vodu?",
+          "options": [
+            "Jonske i kovalentne veze nastaju između različitih vrsta atoma",
+            "So i voda se u stvarnosti nikad ne dodiruju",
+            "Voda je premala da bi se vezala"
+          ]
+        }
       },
       "c12_carbon_chains": {
         "title": "Veći ugljenikovi lanci",
-        "brief": "Atomi ugljenika mogu da se vezuju jedni za druge i grade lance. Napravi etan (C₂H₆): dva ugljenika koji dele jednu vezu, sa po tri vodonika na svakoj strani."
+        "brief": "Atomi ugljenika mogu da se vezuju jedni za druge i grade lance. Napravi etan (C₂H₆): dva ugljenika koji dele jednu vezu, sa po tri vodonika na svakoj strani.",
+        "quiz": {
+          "question": "Zašto ugljenik može da gradi dugačke lance?",
+          "options": [
+            "Može da napravi 4 jake veze, i sa drugim atomima ugljenika",
+            "Ugljenik je najteži atom",
+            "Ugljenik je uvek pozitivno naelektrisan"
+          ]
+        }
       },
       "r01_water_decomposition": {
         "title": "Razdvoji vodu",
-        "brief": "Pusti struju kroz vodu i ona se razdvaja na vodonik i kiseonik. Pokaži 2H₂O → 2H₂ + O₂."
+        "brief": "Pusti struju kroz vodu i ona se razdvaja na vodonik i kiseonik. Pokaži 2H₂O → 2H₂ + O₂.",
+        "quiz": {
+          "question": "Šta je potrebno da se voda razdvoji na gasove vodonik i kiseonik?",
+          "options": [
+            "Električna struja (elektroliza)",
+            "Samo sunčeva svetlost",
+            "Magneti"
+          ]
+        }
       },
       "r02_co_oxidation": {
         "title": "Sagori ugljen-monoksid",
-        "brief": "Dodaj kiseonik ugljen-monoksidu i dobićeš ugljen-dioksid. Napravi 2CO + O₂ → 2CO₂ na platnu."
+        "brief": "Dodaj kiseonik ugljen-monoksidu i dobićeš ugljen-dioksid. Napravi 2CO + O₂ → 2CO₂ na platnu.",
+        "quiz": {
+          "question": "U šta se pretvara ugljen-monoksid kada dobije još kiseonika?",
+          "options": [
+            "U ugljen-dioksid",
+            "U metan",
+            "U vodu"
+          ]
+        }
       },
       "r03_h2o2_decomposition": {
         "title": "Vodonik-peroksid se raspada",
-        "brief": "Vodonik-peroksid se razlaže u vodu i kiseonik — to je ono pucketanje kad ga sipaš na ranicu. Pokaži 2H₂O₂ → 2H₂O + O₂."
+        "brief": "Vodonik-peroksid se razlaže u vodu i kiseonik — to je ono pucketanje kad ga sipaš na ranicu. Pokaži 2H₂O₂ → 2H₂O + O₂.",
+        "quiz": {
+          "question": "Na šta se razlaže vodonik-peroksid?",
+          "options": [
+            "Na vodu i gas kiseonik",
+            "Na gasove vodonik i kiseonik",
+            "Samo na vodu"
+          ]
+        }
       },
       "r04_methane_combustion_review": {
         "title": "Sagorevanje metana — ponovo",
-        "brief": "Sagorevanje metana je ono što pravi plamen na šporetu. Ponovo pokreni CH₄ + 2O₂ → CO₂ + 2H₂O i proveri da su sva 4 vodonika i 4 kiseonika tu."
+        "brief": "Sagorevanje metana je ono što pravi plamen na šporetu. Ponovo pokreni CH₄ + 2O₂ → CO₂ + 2H₂O i proveri da su sva 4 vodonika i 4 kiseonika tu.",
+        "quiz": {
+          "question": "Koliko je molekula O₂ potrebno da sagori jedan molekul metana?",
+          "options": [
+            "2",
+            "1",
+            "3"
+          ]
+        }
       },
       "r05_ammonia_synthesis_review": {
         "title": "Amonijak iz vazduha",
-        "brief": "Azot iz vazduha plus vodonik daje amonijak, polazište većine veštačkih đubriva. Pokaži N₂ + 3H₂ → 2NH₃ i izbalansiraj atome."
+        "brief": "Azot iz vazduha plus vodonik daje amonijak, polazište većine veštačkih đubriva. Pokaži N₂ + 3H₂ → 2NH₃ i izbalansiraj atome.",
+        "quiz": {
+          "question": "Za šta se amonijak najviše koristi?",
+          "options": [
+            "Za đubriva",
+            "Za plastiku",
+            "Za goriva"
+          ]
+        }
       },
       "r06_acid_base": {
         "title": "Kiselina sreće bazu",
-        "brief": "Kiselina (HCl) i baza (NaOH) se međusobno poništavaju. Napravi reaktante i proizvode reakcije HCl + NaOH → NaCl + H₂O — svaki atom je sa obe strane."
+        "brief": "Kiselina (HCl) i baza (NaOH) se međusobno poništavaju. Napravi reaktante i proizvode reakcije HCl + NaOH → NaCl + H₂O — svaki atom je sa obe strane.",
+        "quiz": {
+          "question": "Koja dva proizvoda nastaju kada kiselina neutrališe bazu?",
+          "options": [
+            "So i voda",
+            "Dve nove kiseline",
+            "Gasovi vodonik i kiseonik"
+          ]
+        }
       }
     },
     "mastery_checks": {
@@ -510,7 +750,11 @@
         "pre": [
           {
             "question": "Koja je najmanja čestica elementa?",
-            "options": ["Molekul", "Atom", "Veza"]
+            "options": [
+              "Molekul",
+              "Atom",
+              "Veza"
+            ]
           },
           {
             "question": "Kako se atomi spajaju u molekule?",
@@ -522,17 +766,29 @@
           },
           {
             "question": "Koji od ovih je molekul?",
-            "options": ["H₂O (voda)", "Elektron", "Proton"]
+            "options": [
+              "H₂O (voda)",
+              "Elektron",
+              "Proton"
+            ]
           }
         ],
         "post": [
           {
             "question": "Koliko atoma vodonika ima u molekulu vode?",
-            "options": ["1", "2", "3"]
+            "options": [
+              "1",
+              "2",
+              "3"
+            ]
           },
           {
             "question": "Ugljenik obično pravi koliko veza?",
-            "options": ["1", "2", "4"]
+            "options": [
+              "1",
+              "2",
+              "4"
+            ]
           },
           {
             "question": "Po čemu se molekul razlikuje od atoma?",
@@ -544,6 +800,264 @@
           }
         ]
       }
+    },
+    "elements": {
+      "H": "Vodonik",
+      "He": "Helijum",
+      "Li": "Litijum",
+      "Be": "Berilijum",
+      "B": "Bor",
+      "C": "Ugljenik",
+      "N": "Azot",
+      "O": "Kiseonik",
+      "F": "Fluor",
+      "Ne": "Neon",
+      "Na": "Natrijum",
+      "Mg": "Magnezijum",
+      "Al": "Aluminijum",
+      "Si": "Silicijum",
+      "P": "Fosfor",
+      "S": "Sumpor",
+      "Cl": "Hlor",
+      "Ar": "Argon",
+      "K": "Kalijum",
+      "Ca": "Kalcijum",
+      "Sc": "Skandijum",
+      "Ti": "Titan",
+      "V": "Vanadijum",
+      "Cr": "Hrom",
+      "Mn": "Mangan",
+      "Fe": "Gvožđe",
+      "Co": "Kobalt",
+      "Ni": "Nikl",
+      "Cu": "Bakar",
+      "Zn": "Cink",
+      "Ga": "Galijum",
+      "Ge": "Germanijum",
+      "As": "Arsen",
+      "Se": "Selen",
+      "Br": "Brom",
+      "Kr": "Kripton",
+      "Rb": "Rubidijum",
+      "Sr": "Stroncijum",
+      "Y": "Itrijum",
+      "Zr": "Cirkonijum",
+      "Nb": "Niobijum",
+      "Mo": "Molibden",
+      "Tc": "Tehnecijum",
+      "Ru": "Rutenijum",
+      "Rh": "Rodijum",
+      "Pd": "Paladijum",
+      "Ag": "Srebro",
+      "Cd": "Kadmijum",
+      "In": "Indijum",
+      "Sn": "Kalaj",
+      "Sb": "Antimon",
+      "Te": "Telur",
+      "I": "Jod",
+      "Xe": "Ksenon",
+      "Cs": "Cezijum",
+      "Ba": "Barijum",
+      "La": "Lantan",
+      "Ce": "Cerijum",
+      "Pr": "Prazeodijum",
+      "Nd": "Neodijum",
+      "Pm": "Prometijum",
+      "Sm": "Samarijum",
+      "Eu": "Europijum",
+      "Gd": "Gadolinijum",
+      "Tb": "Terbijum",
+      "Dy": "Disprozijum",
+      "Ho": "Holmijum",
+      "Er": "Erbijum",
+      "Tm": "Tulijum",
+      "Yb": "Iterbijum",
+      "Lu": "Lutecijum",
+      "Hf": "Hafnijum",
+      "Ta": "Tantal",
+      "W": "Volfram",
+      "Re": "Renijum",
+      "Os": "Osmijum",
+      "Ir": "Iridijum",
+      "Pt": "Platina",
+      "Au": "Zlato",
+      "Hg": "Živa",
+      "Tl": "Talijum",
+      "Pb": "Olovo",
+      "Bi": "Bizmut",
+      "Po": "Polonijum",
+      "At": "Astat",
+      "Rn": "Radon",
+      "Fr": "Francijum",
+      "Ra": "Radijum",
+      "Ac": "Aktinijum",
+      "Th": "Torijum",
+      "Pa": "Protaktinijum",
+      "U": "Uranijum",
+      "Np": "Neptunijum",
+      "Pu": "Plutonijum",
+      "Am": "Americijum",
+      "Cm": "Kirijum",
+      "Bk": "Berklijum",
+      "Cf": "Kalifornijum",
+      "Es": "Ajnštajnijum",
+      "Fm": "Fermijum",
+      "Md": "Mendeljevijum",
+      "No": "Nobelijum",
+      "Lr": "Lorencijum",
+      "Rf": "Raderfordijum",
+      "Db": "Dubnijum",
+      "Sg": "Siborgijum",
+      "Bh": "Borijum",
+      "Hs": "Hasijum",
+      "Mt": "Majtnerijum",
+      "Ds": "Darmštatijum",
+      "Rg": "Rendgenijum",
+      "Cn": "Kopernicijum",
+      "Nh": "Nihonijum",
+      "Fl": "Flerovijum",
+      "Mc": "Moskovijum",
+      "Lv": "Livermorijum",
+      "Ts": "Tenesin",
+      "Og": "Oganeson"
+    },
+    "molecules": {
+      "hydrogen_gas": "Gas vodonik",
+      "chlorine_gas": "Gas hlor",
+      "water": "Voda",
+      "carbon_dioxide": "Ugljen-dioksid",
+      "methane": "Metan",
+      "ammonia": "Amonijak",
+      "oxygen_gas": "Gas kiseonik",
+      "nitrogen_gas": "Gas azot",
+      "hydrogen_chloride": "Hlorovodonik",
+      "sodium_chloride": "Natrijum-hlorid",
+      "carbon_monoxide": "Ugljen-monoksid",
+      "hydrogen_peroxide": "Vodonik-peroksid",
+      "sodium_hydroxide": "Natrijum-hidroksid",
+      "ethane": "Etan"
+    },
+    "badges": {
+      "first_steps": {
+        "title": "Prvi koraci",
+        "description": "Tvoja prva misija je završena!"
+      },
+      "h_atom_smith": {
+        "title": "Kovač atoma",
+        "description": "Tvoj prvi atom vodonika je napravljen."
+      },
+      "water_maker": {
+        "title": "Majstor za vodu",
+        "description": "Tvoj prvi molekul vode je napravljen."
+      },
+      "methane_chef": {
+        "title": "Kuvar metana",
+        "description": "Prvi put su povezane sve četiri veze ugljenika."
+      },
+      "co2_breath": {
+        "title": "Bez daha",
+        "description": "Ugljen-dioksid je napravljen — uz tvoju prvu dvostruku vezu."
+      },
+      "salt_crystal": {
+        "title": "So zemlje",
+        "description": "Tvoja prva jonska veza — natrijum-hlorid."
+      },
+      "ammonia_alchemist": {
+        "title": "Alhemičar amonijaka",
+        "description": "Atom azota je postao amonijak."
+      },
+      "foundations_finished": {
+        "title": "Osnove završene",
+        "description": "Sve misije u svetu Osnove su rešene."
+      },
+      "core_finished": {
+        "title": "Osnovna hemija savladana",
+        "description": "Sve misije u svetu Osnovna hemija su rešene."
+      },
+      "reactions_finished": {
+        "title": "Majstor reakcija",
+        "description": "Sve misije u Laboratoriji reakcija su rešene."
+      },
+      "no_hint_clear": {
+        "title": "Samostalni naučnik",
+        "description": "Misija rešena bez ijednog saveta."
+      },
+      "perfect_run": {
+        "title": "Tri zvezdice",
+        "description": "Osvojene su 3 zvezdice u jednoj misiji."
+      },
+      "five_missions": {
+        "title": "Dobar početak",
+        "description": "Završeno je 5 misija."
+      },
+      "ten_missions": {
+        "title": "Stalni gost laboratorije",
+        "description": "Završeno je 10 misija."
+      },
+      "twenty_missions": {
+        "title": "Kao kod kuće",
+        "description": "Završeno je 20 misija — baš ti se sviđa ovde."
+      },
+      "elements_5": {
+        "title": "Sakupljač elemenata",
+        "description": "Napravljeni su atomi 5 različitih elemenata."
+      }
+    },
+    "explanations": {
+      "water": "Voda nastaje kada kiseonik deli elektrone sa dva atoma vodonika. Kiseonik dobija elektrone koji su mu potrebni, a svaki vodonik dobija po jedan.",
+      "methane": "Metan ima jedan ugljenik u sredini, povezan sa četiri vodonika. Ugljenik pravi 4 veze, a svaki vodonik po 1.",
+      "carbon_dioxide": "Ugljen-dioksid ima dvostruke veze između ugljenika i svakog kiseonika. Dvostruka veza znači da se dele dva para elektrona.",
+      "sodium_chloride": "Natrijum-hlorid je jonsko jedinjenje. Natrijum gubi elektron i postaje Na⁺, a hlor ga prima i postaje Cl⁻. Suprotna naelektrisanja se privlače.",
+      "ammonia": "Amonijak ima jedan azot povezan sa tri vodonika. Azot ima 5 valentnih elektrona i deli 3 od njih.",
+      "nitrogen_gas": "Gas azot ima trostruku vezu. Svaki azot deli 3 elektrona, pa oba imaju punu spoljnu ljusku od 8 elektrona.",
+      "hydrogen_gas": "Gas vodonik čine dva atoma vodonika koji dele jedan par elektrona. Svaki H ima samo 1 elektron, a deljenjem dobija ceo par. To je najjednostavniji molekul.",
+      "chlorine_gas": "Gas hlor čine dva atoma hlora koji dele jedan par elektrona. Svakom Cl nedostaje još jedan elektron da popuni spoljnu ljusku, a deljenjem ga dobijaju oba.",
+      "oxygen_gas": "Gas kiseonik čine dva atoma kiseonika koji dele dva para elektrona — dvostruku vezu. Tako svaki kiseonik ima punu spoljnu ljusku od 8 elektrona.",
+      "hydrogen_chloride": "U hlorovodoniku jedan vodonik deli elektrone sa jednim hlorom. I atomu H i atomu Cl nedostaje po 1 elektron, pa jednostruka veza obojici daje ono što im treba.",
+      "carbon_monoxide": "U ugljen-monoksidu ugljenik i kiseonik dele tri para elektrona — trostruku vezu. To je jedna od najjačih veza u hemiji.",
+      "hydrogen_peroxide": "Vodonik-peroksid je H–O–O–H. Dva kiseonika su međusobno povezana jednostrukom vezom, a svaki je povezan i sa po jednim vodonikom. To je kao voda sa jednim kiseonikom više.",
+      "sodium_hydroxide": "Natrijum-hidroksid je jaka baza. Natrijum daje svoj elektron kiseoniku (jonska veza), a kiseonik i dalje drži vodonik (kovalentna veza). U njemu zajedno rade jedna jonska i jedna kovalentna veza.",
+      "ethane": "Etan čine dva povezana ugljenika, sa po tri vodonika na svakoj strani. Vezama C–C ugljenik gradi lance i prstenove — osnovu svakog organskog molekula, od šećera do plastike.",
+      "water_formation": "Dva molekula vodonika i jedan molekul kiseonika preraspoređuju se u dva molekula vode. Sa obe strane su ista 4 atoma H i 2 atoma O — samo drugačije grupisana.",
+      "hcl_formation": "Hlorovodonik nastaje kada se spoje gasovi vodonik i hlor. Molekuli H₂ i Cl₂ se raskidaju, a njihovi atomi se preraspoređuju u molekule HCl. Ukupan broj atoma H i Cl ostaje isti!",
+      "methane_combustion": "Kada metan gori, ugljenik se spaja sa kiseonikom i daje CO₂, a vodonik se spaja sa kiseonikom i daje vodu. Zato sagorevanjem prirodnog gasa nastaju i ugljen-dioksid i vodena para.",
+      "ammonia_formation": "Haber-Bošov postupak spaja azot i vodonik u amonijak, od kojeg se prave đubriva. Za 2 NH₃ potrebni su 1 N₂ i 3 H₂, i svaki atom je na broju!",
+      "co_oxidation": "Ugljen-monoksid i kiseonik preraspoređuju se u ugljen-dioksid. Od dva CO i jednog O₂ nastaju 2 CO₂. Svaki C i svaki O su i dalje tu, samo drugačije povezani.",
+      "water_decomposition": "Voda može da se razdvoji pomoću energije. Od dva molekula vode nastaju dva molekula vodonika i jedan molekul kiseonika. Isti atomi, drugačiji raspored.",
+      "h2o2_decomposition": "Vodonik-peroksid se razlaže na vodu i kiseonik. Od dva molekula H₂O₂ nastaju dva H₂O i jedan O₂. Broj atoma je isti sa obe strane.",
+      "acid_base_neutralization": "Kiselina (HCl) i baza (NaOH) reaguju i daju so (NaCl) i vodu. H⁺ iz kiseline spaja se sa OH⁻ iz baze — zato neutralizacijom uvek nastaje voda. Svaki atom je na broju sa obe strane."
+    },
+    "messages": {
+      "bond_none": "{0} i {1} ne grade vezu u ovoj lekciji.",
+      "bond_full": "{0} trenutno ne može da napravi više veza. Svi valentni elektroni su već iskorišćeni.",
+      "molecule_empty": "Nema atoma na tabli.",
+      "molecule_built": "Napravljeno: {0}!",
+      "molecule_disconnected": "Nisu svi atomi povezani. Probaj da ih spojiš vezama.",
+      "molecule_unknown": "Ovo ne odgovara nijednom poznatom molekulu. Proveri veze i broj atoma.",
+      "multi_empty": "Još nema atoma na tabli. Napravi molekule navedene u misiji.",
+      "multi_missing": "Još nedostaje: {0}.",
+      "multi_leftover": "Izgleda da je ostalo i nekoliko atoma viška. Traženi molekuli su napravljeni — možeš da skloniš višak ili da nastaviš.",
+      "multi_done": "Svi traženi molekuli su napravljeni!",
+      "reaction_unbalanced": "Broj atoma se ne poklapa. Zapamti: u hemijskoj reakciji atomi ne nastaju i ne nestaju.",
+      "reaction_products": "Atomi na strani proizvoda ne čine prave molekule. Proveri veze i broj atoma na desnoj strani.",
+      "reaction_reactants": "Atomi su sačuvani, ali molekuli reaktanata ne izgledaju dobro. Proveri levu stranu.",
+      "reaction_done": "Odlično! Prikazana je reakcija {0}. Atomi su sačuvani!",
+      "hint_no_atoms": "Za početak dodaj atom iz trake iznad table.",
+      "hint_wrong_element": "Za ovu misiju je potreban atom {0} — skloni ono što je na tabli i dodaj pravi.",
+      "hint_missing": "{0}: na tabli nedostaje {2}. Potrebno je: {1}.",
+      "hint_too_many": "{2}: potrebno je {3} {1}, a na tabli je {0}. Višak: {4}.",
+      "hint_too_few": "{2}: potrebno je {3} {1}, a na tabli je {0}. Dodaj još: {4}.",
+      "hint_extra": "{0} ne pripada ovom molekulu ({1}). Skloni ga i koristi samo elemente iz trake.",
+      "hint_unbonded_0": "Potraži atome koji nisu povezani ni sa čim.",
+      "hint_unbonded_1": "Neki atomi još nisu povezani. Dodirni dva atoma, jedan za drugim, da ih spojiš.",
+      "hint_unbonded_2": "Pogledaj — ove atome treba povezati. Dodiruj ih jedan za drugim da ih spojiš.",
+      "hint_valence_0": "Proveri da li svaki atom ima pravi broj veza za svoj element.",
+      "hint_valence_1": "Nekim atomima još nedostaju veze. Ugljenik želi 4 veze, kiseonik 2, a vodonik 1.",
+      "hint_valence_2": "Pogledaj — označenim atomima još nedostaju veze. Svaki element želi određen broj veza.",
+      "hint_shape": "Atomi su povezani, ali oblik još ne odgovara traženom molekulu ({0}). Probaj drugačiji raspored veza.",
+      "hint_shape_show": "Pogledaj traženi oblik i poveži atome na isti način: {0}.",
+      "hint_unbalanced": "Reaktanti i proizvodi još nisu uravnoteženi — svaki atom sa leve strane mora da bude i na desnoj.",
+      "hint_other": "Pogledaj još jednom svoju tablu. Šta misija traži?"
     }
   }
 }
