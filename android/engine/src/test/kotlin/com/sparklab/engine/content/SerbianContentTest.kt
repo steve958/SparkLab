@@ -128,6 +128,9 @@ class SerbianContentTest {
             seen += check(generateAdaptiveHint(AnalysisContext(sr.missionById(missionId)!!, atoms, bonds, sr.molecules, sr.elements), used, emptyList()).text)
         }
         fun bond(a: Int, b: Int, t: BondType = BondType.COVALENT_SINGLE) = SceneBond("$a-$b", "$a", "$b", t)
+        // The catch-all needs a mission the engine can't judge.
+        val odd = sr.missionById("f01_build_h_atom")!!.copy(successConditions = emptyList())
+        seen += check(generateAdaptiveHint(AnalysisContext(odd, listOf(atom(0, "H")), emptyList(), sr.molecules, sr.elements), 0, emptyList()).text)
         // Two CH₃ halves: everything is bonded, but the carbons still want each other.
         hint("c12_carbon_chains", listOf("C", "C", "H", "H", "H", "H", "H", "H").mapIndexed { i, e -> atom(i, e) }, (2..4).map { bond(0, it) } + (5..7).map { bond(1, it) })
         // H₂ + O₂ instead of H₂O₂: every atom is satisfied, but it's the wrong shape.

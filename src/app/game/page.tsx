@@ -200,6 +200,7 @@ export default function GamePage() {
         bonds: scene.bonds,
         molecules: content.molecules,
         elements: content.elements,
+        reactions: content.reactions,
       });
       recordAttempt(analysis.outcome, analysis.detail);
       showFeedback(errorText, "error");

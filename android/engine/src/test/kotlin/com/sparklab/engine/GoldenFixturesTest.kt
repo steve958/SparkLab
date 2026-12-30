@@ -201,7 +201,7 @@ class GoldenFixturesTest(private val file: String, private val name: String, pri
 
     private fun context(i: JsonObject): AnalysisContext {
         val (atoms, bonds) = scene(i)
-        return AnalysisContext(mission(i.str("missionId")), atoms, bonds, content.molecules, content.elements)
+        return AnalysisContext(mission(i.str("missionId")), atoms, bonds, content.molecules, content.elements, content.reactions)
     }
 
     /** Expands the compact scene: atoms `[id, symbol, x, y, side?]`, bonds `[a, b, type]`. */

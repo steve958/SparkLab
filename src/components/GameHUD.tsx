@@ -288,6 +288,7 @@ export default function GameHUD({ content }: GameHUDProps) {
         bonds: scene.bonds,
         molecules: content.molecules,
         elements: content.elements,
+        reactions: content.reactions,
       },
       hintState.hintsUsed,
       hintState.attempts

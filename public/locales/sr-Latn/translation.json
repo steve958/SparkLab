@@ -1057,6 +1057,7 @@
       "hint_shape": "Atomi su povezani, ali oblik još ne odgovara traženom molekulu ({0}). Probaj drugačiji raspored veza.",
       "hint_shape_show": "Pogledaj traženi oblik i poveži atome na isti način: {0}.",
       "hint_unbalanced": "Reaktanti i proizvodi još nisu uravnoteženi — svaki atom sa leve strane mora da bude i na desnoj.",
+      "hint_success": "Ovo izgleda tačno! Pritisni Proveri da završiš.",
       "hint_other": "Pogledaj još jednom svoju tablu. Šta misija traži?"
     }
   }

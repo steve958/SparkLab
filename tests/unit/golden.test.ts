@@ -114,13 +114,13 @@ function run(c: GoldenCase): Record<string, unknown> {
     }
     case "analyzeAttempt": {
       const s = scene(i.scene);
-      const r = analyzeAttempt({ mission: mission(i.missionId), ...s, molecules, elements });
+      const r = analyzeAttempt({ mission: mission(i.missionId), ...s, molecules, elements, reactions });
       return { outcome: r.outcome, detail: r.detail ?? null, highlightAtomIds: r.highlightAtomIds };
     }
     case "generateAdaptiveHint": {
       const s = scene(i.scene);
       const attempts = (i.attempts as AttemptOutcome[]).map((outcome, n) => ({ timestamp: n, outcome }));
-      const r = generateAdaptiveHint({ mission: mission(i.missionId), ...s, molecules, elements }, i.hintsUsed, attempts);
+      const r = generateAdaptiveHint({ mission: mission(i.missionId), ...s, molecules, elements, reactions }, i.hintsUsed, attempts);
       return { tier: r.tier, action: r.action, text: r.text };
     }
     case "evaluateBadges": {

@@ -44,6 +44,7 @@ object EngineMessages {
         "hint_shape" to "The atoms are connected, but the shape doesn't match {0} yet. Try a different bond pattern.",
         "hint_shape_show" to "Watch the target shape — try to match the way {0}'s atoms connect.",
         "hint_unbalanced" to "The reactants and products don't balance yet — every atom on the left needs to appear on the right.",
+        "hint_success" to "That looks right! Press Check to finish.",
         "hint_other" to "Take another look at your scene. What does the mission ask for?",
     )
 

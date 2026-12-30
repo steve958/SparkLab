@@ -1,6 +1,9 @@
 package com.sparklab.engine.game
 
 import com.sparklab.engine.chem.bondOrderOf
+import com.sparklab.engine.chem.validateReactionMission
+import com.sparklab.engine.chem.validateSceneMolecules
+import com.sparklab.engine.chem.validateTargetMolecule
 import com.sparklab.engine.model.AttemptOutcome
 import com.sparklab.engine.model.AttemptRecord
 import com.sparklab.engine.model.Element
@@ -9,6 +12,7 @@ import com.sparklab.engine.model.HintSet
 import com.sparklab.engine.model.Mission
 import com.sparklab.engine.model.MissionObjectiveType
 import com.sparklab.engine.model.Molecule
+import com.sparklab.engine.model.Reaction
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneBond
 import com.sparklab.engine.model.SuccessCondition
@@ -83,6 +87,8 @@ data class AnalysisContext(
     val bonds: List<SceneBond>,
     val molecules: List<Molecule>,
     val elements: List<Element>,
+    /** Needed to recognise a finished reaction; without it, reactions are never reported as solved. */
+    val reactions: List<Reaction> = emptyList(),
 )
 
 data class AttemptAnalysis(
@@ -92,10 +98,44 @@ data class AttemptAnalysis(
     val highlightAtomIds: List<String> = emptyList(),
 )
 
+/**
+ * Would Check pass right now? Same rules as [MissionValidator], so a hint
+ * never tells a player that a correct scene is wrong.
+ */
+private fun isSolved(ctx: AnalysisContext): Boolean {
+    val (mission, atoms, bonds, molecules) = ctx
+    return when (mission.objectiveType) {
+        MissionObjectiveType.BUILD_ATOM -> {
+            val cond = mission.successConditions.firstOrNull() as? SuccessCondition.BuildAtom
+            cond != null && atoms.any { it.elementId == cond.targetElement }
+        }
+        MissionObjectiveType.COUNT_ATOMS -> {
+            val wanted = mission.successConditions.filterIsInstance<SuccessCondition.CountAtoms>()
+            wanted.isNotEmpty() && wanted.all { c -> atoms.count { it.elementId == c.element } == c.count }
+        }
+        MissionObjectiveType.BUILD_MOLECULE -> {
+            val required = MissionValidator.requiredMolecules(mission)
+            when (required.size) {
+                0 -> false
+                1 -> validateTargetMolecule(molecules, required.single(), atoms, bonds).matches
+                else -> validateSceneMolecules(molecules, required, atoms, bonds).matches
+            }
+        }
+        MissionObjectiveType.RUN_REACTION -> {
+            val cond = mission.successConditions.firstOrNull() as? SuccessCondition.RunReaction
+            val reaction = ctx.reactions.firstOrNull { it.reactionId == cond?.targetReactionId }
+            // Without a stamped side, left and right can't be told apart: don't claim success.
+            reaction != null && atoms.none { it.side == null } && validateReactionMission(reaction, molecules, atoms, bonds, 0f).success
+        }
+        else -> false
+    }
+}
+
 /** One dominant diagnosis of the scene against the mission; OTHER is the catch-all. */
 fun analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
     val (mission, atoms, bonds, molecules) = ctx
     if (atoms.isEmpty()) return AttemptAnalysis(AttemptOutcome.NO_ATOMS)
+    if (isSolved(ctx)) return AttemptAnalysis(AttemptOutcome.SUCCESS)
 
     return when (mission.objectiveType) {
         MissionObjectiveType.BUILD_ATOM -> {
@@ -174,10 +214,12 @@ fun generateAdaptiveHint(ctx: AnalysisContext, hintsUsed: Int, attempts: List<At
     val repeats = attempts.asReversed().takeWhile { it.outcome == analysis.outcome }.size
     val pressure = hintsUsed + maxOf(0, repeats - 1)
     val tier = minOf(2, pressure)
-    val showMe = pressure >= 2
+    // Nothing to show when it's already right.
+    val solved = analysis.outcome == AttemptOutcome.SUCCESS
+    val showMe = pressure >= 2 && !solved
     val action = when {
         showMe -> HintAction.SHOW_ME
-        tier == 0 -> HintAction.EXPLAIN_CONCEPT
+        tier == 0 || solved -> HintAction.EXPLAIN_CONCEPT
         else -> HintAction.HIGHLIGHT_ATOMS
     }
     return HintResult(tier, hintTextFor(ctx, analysis, tier, showMe), action, analysis.highlightAtomIds)
@@ -227,6 +269,7 @@ private fun hintTextFor(ctx: AnalysisContext, analysis: AttemptAnalysis, tier: I
             else "The atoms are connected, but the shape doesn't match $targetName yet. Try a different bond pattern."
         AttemptOutcome.UNBALANCED_REACTION ->
             "The reactants and products don't balance yet — every atom on the left needs to appear on the right."
-        AttemptOutcome.OTHER, AttemptOutcome.SUCCESS -> "Take another look at your scene. What does the mission ask for?"
+        AttemptOutcome.SUCCESS -> "That looks right! Press Check to finish."
+        AttemptOutcome.OTHER -> "Take another look at your scene. What does the mission ask for?"
     }
 }

@@ -598,7 +598,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun analysisContext(mission: Mission, s: GameUiState) =
-        AnalysisContext(mission, s.history.scene.atoms, s.history.scene.bonds, content.molecules, content.elements)
+        AnalysisContext(mission, s.history.scene.atoms, s.history.scene.bonds, content.molecules, content.elements, content.reactions)
 
     // --- Check & completion ---------------------------------------------------
 

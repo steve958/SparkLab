@@ -8,8 +8,11 @@ import type {
   AttemptOutcome,
   AttemptRecord,
   HintAction,
+  Reaction,
 } from "@/types";
 import { getBondsForAtom, countBondOrder } from "./bond";
+import { validateSceneMolecules, validateTargetMolecule } from "./molecule";
+import { validateReactionMission } from "./reaction";
 
 export interface HintResult {
   tier: number;
@@ -143,6 +146,9 @@ export interface AnalysisContext {
   bonds: SceneBond[];
   molecules: Molecule[];
   elements: Element[];
+  // Needed to recognise a finished reaction; without it, reactions are
+  // never reported as solved.
+  reactions?: Reaction[];
 }
 
 export interface AttemptAnalysis {
@@ -151,6 +157,61 @@ export interface AttemptAnalysis {
   // Atoms relevant to the diagnosis (e.g. unbonded atoms, atoms with
   // incomplete valence). UI can use this to highlight on the canvas.
   highlightAtomIds: string[];
+}
+
+/**
+ * Would Check pass right now? Mirrors the page's checkMission rules, so a
+ * hint never tells a player that a correct scene is wrong.
+ */
+function isSolved(ctx: AnalysisContext): boolean {
+  const { mission, atoms, bonds, molecules } = ctx;
+  const conditions = mission.successConditions;
+
+  switch (mission.objectiveType) {
+    case "build-atom": {
+      const cond = conditions[0];
+      return (
+        cond?.type === "build-atom" &&
+        atoms.some((a) => a.elementId === cond.targetElement)
+      );
+    }
+    case "count-atoms": {
+      const wanted = conditions.flatMap((c) =>
+        c.type === "count-atoms" ? [c] : []
+      );
+      return (
+        wanted.length > 0 &&
+        wanted.every(
+          (c) => atoms.filter((a) => a.elementId === c.element).length === c.count
+        )
+      );
+    }
+    case "build-molecule": {
+      const required = conditions.flatMap((c) =>
+        c.type === "build-molecule" ? [c.targetMoleculeId] : []
+      );
+      if (required.length > 1) {
+        return validateSceneMolecules(molecules, required, atoms, bonds).matches;
+      }
+      const target = required[0] ?? mission.allowedMolecules[0];
+      return (
+        target !== undefined &&
+        validateTargetMolecule(molecules, target, atoms, bonds).matches
+      );
+    }
+    case "run-reaction": {
+      const cond = conditions[0];
+      if (cond?.type !== "run-reaction") return false;
+      const reaction = ctx.reactions?.find(
+        (r) => r.reactionId === cond.targetReactionId
+      );
+      // Without a stamped side we'd need the canvas width to tell left from
+      // right, so don't claim success.
+      if (!reaction || atoms.some((a) => !a.side)) return false;
+      return validateReactionMission(reaction, molecules, atoms, bonds, 0).success;
+    }
+  }
+  return false;
 }
 
 /**
@@ -164,6 +225,9 @@ export function analyzeAttempt(ctx: AnalysisContext): AttemptAnalysis {
 
   if (atoms.length === 0) {
     return { outcome: "no-atoms", highlightAtomIds: [] };
+  }
+  if (isSolved(ctx)) {
+    return { outcome: "success", highlightAtomIds: [] };
   }
 
   switch (mission.objectiveType) {
@@ -319,11 +383,13 @@ export function generateAdaptiveHint(
   // (pressure=0 -> tier 0, =1 -> tier 1, =2+ -> tier 2 + show-me action.)
   const pressure = hintsUsed + Math.max(0, repeats - 1);
   const tier = Math.min(2, pressure);
-  const wantsShowMe = pressure >= 2;
+  // Nothing to show when it's already right.
+  const solved = analysis.outcome === "success";
+  const wantsShowMe = pressure >= 2 && !solved;
 
   const action: HintAction = wantsShowMe
     ? "show-me"
-    : tier === 0
+    : tier === 0 || solved
       ? "explain-concept"
       : "highlight-atoms";
 
@@ -392,8 +458,9 @@ function hintTextFor(
       return `The atoms are connected, but the shape doesn't match ${targetName} yet. Try a different bond pattern.`;
     case "unbalanced-reaction":
       return "The reactants and products don't balance yet — every atom on the left needs to appear on the right.";
-    case "other":
     case "success":
+      return "That looks right! Press Check to finish.";
+    case "other":
     default:
       return "Take another look at your scene. What does the mission ask for?";
   }
