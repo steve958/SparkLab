@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,23 +44,29 @@ private val GAP = 2.dp
 @Composable
 internal fun AtomTally(room: Dp, totals: Map<String, Int>, into: (String) -> Int, out: (String) -> Int, elementFor: (String) -> Element?) {
     // As large as [room] allows: 9 atoms on a small phone still fit, 4 atoms don't get silly.
-    val dot = ((room - 56.dp - 10.dp * totals.size) / totals.values.sum() - GAP).coerceIn(13.dp, 22.dp)
+    // Labels grow with the system text size, so their real size sets the row height and the room left.
     val inLabel = stringResource(R.string.android_reaction_in)
     val outLabel = stringResource(R.string.android_reaction_out)
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val labels = listOf(inLabel, outLabel).map { measurer.measure(it, labelStyle).size }
+    val (labelWidth, labelHeight) = with(LocalDensity.current) { labels.maxOf { it.width }.toDp() to labels.maxOf { it.height }.toDp() }
+    val dot = ((room - labelWidth - 4.dp - 10.dp * totals.size) / totals.values.sum() - GAP).coerceIn(13.dp, 22.dp)
+    val row = maxOf(dot, labelHeight)
     fun words(label: String, count: (String) -> Int) = "$label: " + totals.keys.joinToString(", ") { "$it ${count(it)}" }
     Row(
         Modifier.clearAndSetSemantics { contentDescription = words(inLabel, into) + ". " + words(outLabel, out) + "." },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (label in listOf(inLabel, outLabel)) Row(Modifier.height(dot), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for (label in listOf(inLabel, outLabel)) Row(Modifier.height(row), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = labelStyle, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         for ((element, total) in totals) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val color = elementFor(element)?.tokenColor() ?: Color.Gray
-            Dots(dot, element, color, total, into(element))
-            Dots(dot, element, color, total, out(element))
+            Box(Modifier.height(row), contentAlignment = Alignment.Center) { Dots(dot, element, color, total, into(element)) }
+            Box(Modifier.height(row), contentAlignment = Alignment.Center) { Dots(dot, element, color, total, out(element)) }
         }
     }
 }

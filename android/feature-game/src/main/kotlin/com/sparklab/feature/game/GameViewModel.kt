@@ -518,9 +518,9 @@ class GameViewModel @Inject constructor(
             !c.isLoaded(scene) -> HintUi(text(R.string.android_reaction_hint_load), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
             !c.isSparked(scene) -> HintUi(text(R.string.android_reaction_hint_spark), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
             target == null -> HintUi(text(R.string.android_reaction_done_title, c.live(scene).atoms.size), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
-            tier == 0 -> HintUi(text(R.string.android_reaction_hint_look, target.displayName), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            tier == 0 -> HintUi(text(R.string.android_reaction_hint_look, c.formula(target.moleculeId)), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
             else -> HintUi(
-                text(R.string.android_reaction_hint_swipe, target.displayName),
+                text(R.string.android_reaction_hint_swipe, c.formula(target.moleculeId)),
                 if (tier == 2) HintAction.SHOW_ME else HintAction.HIGHLIGHT_ATOMS, tier, c.atomsFor(scene, target),
             )
         }

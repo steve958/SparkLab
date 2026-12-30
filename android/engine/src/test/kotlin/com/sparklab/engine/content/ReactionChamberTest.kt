@@ -171,6 +171,11 @@ class ReactionChamberTest {
         assertEquals(listOf("H", "H"), order("hydrogen_gas"))
     }
 
+    @Test fun `formulas come from the equation without the count`() {
+        val c = chamber(content.missionById("c08_ammonia_formation")!!)
+        assertEquals(listOf("N₂", "H₂", "NH₃"), listOf("nitrogen_gas", "hydrogen_gas", "ammonia").map(c::formula))
+    }
+
     @Test fun `equation parts line up with the recipe`() {
         for (r in content.reactions) {
             val (left, right) = ReactionChamber.equationParts(r)

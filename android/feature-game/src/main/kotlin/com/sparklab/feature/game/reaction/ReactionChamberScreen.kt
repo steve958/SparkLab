@@ -146,7 +146,7 @@ internal fun ReactionChamberScreen(
                 },
                 actions = {
                     IconButton(onClick = viewModel::toggleHint) {
-                        BadgedBox(badge = { if (state.hintsUsed > 0) Badge { Text("${state.hintsUsed}") } }) {
+                        BadgedBox(badge = { if (state.hintsUsed > 0) with(LocalDensity.current) { Badge { Text("${state.hintsUsed}", fontSize = 11.dp.toSp(), lineHeight = 14.dp.toSp()) } } }) {
                             Icon(
                                 Icons.Filled.Lightbulb, tint = Color(0xFFA16207),
                                 contentDescription = stringResource(if (state.hint != null) R.string.game_hide_hint else R.string.game_hint),
@@ -249,6 +249,9 @@ internal fun ChamberBody(state: GameUiState, chamber: ReactionChamber, content: 
     }
 
     BoxWithConstraints(modifier.padding(horizontal = 12.dp)) {
+        // The result is mostly text, so its panel grows with the system text size.
+        val fontScale = LocalDensity.current.fontScale
+        val resultHeight = (PANEL_HEIGHT * (1f + (fontScale - 1f).coerceAtLeast(0f) * 0.9f)).coerceAtMost(maxOf(PANEL_HEIGHT, maxHeight * 0.55f))
         if (maxHeight < 480.dp && maxWidth > maxHeight) {
             // Landscape phone: the chamber keeps the full height, controls move beside it.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -256,19 +259,20 @@ internal fun ChamberBody(state: GameUiState, chamber: ReactionChamber, content: 
                 Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Equation(chamber, chamber.loaded(scene), made, Modifier.fillMaxWidth())
                     messages()
-                    panel(Modifier.fillMaxWidth().height(PANEL_HEIGHT).padding(bottom = 12.dp))
+                    panel(Modifier.fillMaxWidth().height(if (phase == Phase.DONE) resultHeight else PANEL_HEIGHT).padding(bottom = 12.dp))
                     story()
                 }
             }
         } else {
-            // Short phones: a lower panel, and the story takes the outlines' place until the first molecule is in.
+            // Short phones get a lower panel. There, and with very large text, the story takes the outlines' place until the first molecule is in.
             val short = maxHeight < 560.dp
-            val panelHeight = if (short && phase != Phase.DONE) SHORT_PANEL_HEIGHT else PANEL_HEIGHT
+            val panelHeight = if (phase == Phase.DONE) resultHeight else if (short) SHORT_PANEL_HEIGHT else PANEL_HEIGHT
+            val storyInside = short || fontScale > 1.5f
             Column(Modifier.fillMaxSize()) {
                 Equation(chamber, chamber.loaded(scene), made, Modifier.fillMaxWidth(), compact = short)
                 messages()
-                if (!short) story()
-                vessel(Modifier.weight(1f).fillMaxWidth(), brief.takeIf { short && live.atoms.isEmpty() })
+                if (!storyInside) story()
+                vessel(Modifier.weight(1f).fillMaxWidth(), brief.takeIf { storyInside && live.atoms.isEmpty() })
                 panel(Modifier.fillMaxWidth().height(panelHeight).padding(vertical = if (short) 8.dp else 12.dp))
             }
         }
@@ -413,10 +417,10 @@ private fun MoleculeCards(chamber: ReactionChamber, content: ContentBundle, load
             ) {
                 Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     MoleculeDrawing(molecule, content::elementBySymbol, Modifier.weight(1f).fillMaxWidth().alpha(if (left > 0) 1f else 0.35f))
-                    Text(formula(chamber.reaction, i), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(chamber.formula(r.moleculeId), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
                         if (left > 0) stringResource(R.string.android_reaction_tap_to_add, left) else stringResource(R.string.android_reaction_all_in),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                         color = if (left > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -424,10 +428,6 @@ private fun MoleculeCards(chamber: ReactionChamber, content: ContentBundle, load
         }
     }
 }
-
-/** "2H₂" → "H₂". Products count on from the reactants. */
-private fun formula(reaction: Reaction, index: Int): String =
-    ReactionChamber.equationParts(reaction).let { it.first + it.second }[index].dropWhile { it in '0'..'9' }
 
 private class Trigger(@param:StringRes val label: Int, val icon: ImageVector)
 
@@ -506,9 +506,9 @@ private fun ProductShelf(chamber: ReactionChamber, content: ContentBundle, made:
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 MoleculeDrawing(chamber.molecule(p.moleculeId), content::elementBySymbol, Modifier.weight(1f).fillMaxWidth().alpha(if (n > 0) 1f else 0.45f))
-                Text(formula(chamber.reaction, chamber.reaction.reactants.size + i), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(chamber.formula(p.moleculeId), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    stringResource(R.string.android_reaction_made, n, p.coefficient), style = MaterialTheme.typography.labelLarge,
+                    stringResource(R.string.android_reaction_made, n, p.coefficient), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                     color = if (n == p.coefficient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -520,7 +520,7 @@ private fun ProductShelf(chamber: ReactionChamber, content: ContentBundle, made:
 private fun DoneBanner(reaction: Reaction, atoms: Int, onContinue: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(48.dp).background(MaterialTheme.colorScheme.onPrimary, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                 }

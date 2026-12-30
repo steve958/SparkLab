@@ -48,6 +48,13 @@ class ReactionChamber(val reaction: Reaction, private val content: ContentBundle
 
     fun molecule(id: String): Molecule = content.moleculeById(id) ?: error("Unknown molecule $id")
 
+    /** "H₂" for hydrogen_gas, as written in the equation. Works in every language, unlike the English displayName. */
+    fun formula(moleculeId: String): String {
+        val (left, right) = equationParts(reaction)
+        val ids = (reaction.reactants + reaction.products).map { it.moleculeId }
+        return (left + right)[ids.indexOf(moleculeId)].dropWhile { it in '0'..'9' }
+    }
+
     // --- Phase ------------------------------------------------------------
 
     fun isSparked(scene: SceneState) = scene.atoms.any { it.side == ReactionSide.PRODUCTS }
