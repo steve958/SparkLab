@@ -11,18 +11,17 @@ import { generateAdaptiveHint } from "@/engine/hints";
 import { recordEvent } from "@/lib/telemetry";
 import type { ContentBundle } from "@/data/loader";
 import type { Element } from "@/types";
-import Molecule3DViewer from "./Molecule3DViewer";
+import Molecule3DModal from "./Molecule3DModal";
+import MissionCompleteOverlay from "./MissionCompleteOverlay";
 import AtomLedger from "./AtomLedger";
 import AtomDetailsModal from "./AtomDetailsModal";
 import MoleculePreview from "./MoleculePreview";
-import MissionCompleteConfetti from "./MissionCompleteConfetti";
 import {
   Undo,
   Redo,
   Lightbulb,
   CheckCircle,
   ArrowLeft,
-  ArrowRight,
   RotateCcw,
   X,
   Box,
@@ -41,7 +40,6 @@ export default function GameHUD({ content }: GameHUDProps) {
   const router = useRouter();
   const mission = useGameStore((s) => s.currentMission);
   const scene = useGameStore((s) => s.scene);
-  const scoreState = useGameStore((s) => s.scoreState);
   const hintState = useGameStore((s) => s.hintState);
   const showHint = useGameStore((s) => s.showHint);
   const hintText = useGameStore((s) => s.hintText);
@@ -57,46 +55,14 @@ export default function GameHUD({ content }: GameHUDProps) {
   const dismissHint = useGameStore((s) => s.dismissHint);
   const dismissFeedback = useGameStore((s) => s.dismissFeedback);
   const resetScene = useGameStore((s) => s.resetScene);
-  const initMission = useGameStore((s) => s.initMission);
   const selectedAtomId = useGameStore((s) => s.selectedAtomId);
   const selectedBondId = useGameStore((s) => s.selectedBondId);
   const removeAtom = useGameStore((s) => s.removeAtom);
   const removeBond = useGameStore((s) => s.removeBond);
 
-  const progress = useProgressStore((s) => s.progress);
   const currentProfileId = useProgressStore((s) => s.currentProfile?.id);
-  const isMissionUnlocked = useProgressStore((s) => s.isMissionUnlocked);
-
-  // Next unlocked, not-yet-3-starred mission in the current world (forward-only).
-  // null when this is the last available mission and the player should head back
-  // to the world list.
-  const nextMission = useMemo(() => {
-    if (!mission) return null;
-    const sameWorld = content.missions.filter(
-      (m) => m.worldId === mission.worldId
-    );
-    const currentIdx = sameWorld.findIndex(
-      (m) => m.missionId === mission.missionId
-    );
-    if (currentIdx === -1) return null;
-    for (let i = currentIdx + 1; i < sameWorld.length; i++) {
-      const candidate = sameWorld[i];
-      if (!isMissionUnlocked(candidate.missionId, candidate.prerequisites)) {
-        continue;
-      }
-      const stars =
-        progress.find((p) => p.missionId === candidate.missionId)?.stars ?? 0;
-      if (stars >= 3) continue;
-      return candidate;
-    }
-    return null;
-  }, [mission, content.missions, progress, isMissionUnlocked]);
 
   const [show3D, setShow3D] = useState(false);
-  // Index into uniqueTargetMolecules (computed below) for the molecule
-  // currently displayed in the 3D viewer modal. Resets to 0 each time
-  // the modal opens so the player always lands on the first target.
-  const [view3DIndex, setView3DIndex] = useState(0);
   const [showAtomDetails, setShowAtomDetails] = useState(false);
 
   // Element of the currently-selected atom — used by the "Element
@@ -113,37 +79,6 @@ export default function GameHUD({ content }: GameHUDProps) {
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
   const [showRotateHint, setShowRotateHint] = useState(false);
-
-  // Snapshot the player's previous best at mission-init time so the
-  // complete overlay can distinguish first-clear / new-best / replay.
-  // Intentionally not depending on `progress` so this stays the value
-  // at start, not the value after finalizeMission writes the new record.
-  const [previousBestStars, setPreviousBestStars] = useState(0);
-  useEffect(() => {
-    if (!mission) return;
-    const p = progress.find((rec) => rec.missionId === mission.missionId);
-    setPreviousBestStars(p?.stars ?? 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission?.missionId]);
-
-  // World-mastery progress: how many missions in this world cleared at
-  // 3 stars total. Drives the "Foundations: 3 / 10 perfect" line.
-  const worldMastery = useMemo(() => {
-    if (!mission) return null;
-    const worldMissions = content.missions.filter(
-      (m) => m.worldId === mission.worldId
-    );
-    const perfect = progress.filter(
-      (p) =>
-        p.stars >= 3 && worldMissions.some((m) => m.missionId === p.missionId)
-    ).length;
-    const world = content.worlds.find((w) => w.worldId === mission.worldId);
-    return {
-      worldName: world?.name ?? "",
-      perfect,
-      total: worldMissions.length,
-    };
-  }, [mission, content.missions, content.worlds, progress]);
 
   // Measure canvas width for atom ledger center line
   useEffect(() => {
@@ -630,7 +565,6 @@ export default function GameHUD({ content }: GameHUDProps) {
             <button
               onClick={() => {
                 audio.uiClick();
-                setView3DIndex(0);
                 setShow3D(true);
               }}
               className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium bg-sky-100 text-sky-700 hover:bg-sky-200 transition-colors touch-target"
@@ -729,203 +663,15 @@ export default function GameHUD({ content }: GameHUDProps) {
         </div>
       )}
 
-      {/* 3D Viewer Modal — supports multi-target missions by showing
-          a row of molecule tabs above the viewer. Single-target
-          missions just show the one molecule with no tab UI. */}
-      {show3D && uniqueTargetMolecules.length > 0 && (() => {
-        // Defensive: clamp the index so a stale value can't reference a
-        // molecule that no longer exists (mission switch with the
-        // modal still open is unlikely but cheap to guard against).
-        const safeIndex = Math.min(
-          view3DIndex,
-          uniqueTargetMolecules.length - 1
-        );
-        const activeMolecule = uniqueTargetMolecules[safeIndex];
-        return (
-          <div
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4"
-            onClick={() => setShow3D(false)}
-          >
-            <div
-              className="bg-white rounded-2xl p-3 sm:p-6 max-w-[95vw] sm:max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-3 sm:mb-4">
-                <h3 className="text-base sm:text-lg font-bold">
-                  {t("game.view_3d_title")}
-                </h3>
-                <button
-                  onClick={() => setShow3D(false)}
-                  className="p-2 rounded-lg hover:bg-slate-100"
-                  aria-label={t("common.close")}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Molecule tabs — only render when there's more than
-                  one to switch between. Single-target missions skip
-                  the row entirely so the modal stays minimal. */}
-              {uniqueTargetMolecules.length > 1 && (
-                <div className="flex flex-wrap gap-1.5 mb-3 justify-center">
-                  {uniqueTargetMolecules.map((m, i) => (
-                    <button
-                      key={m.moleculeId}
-                      onClick={() => setView3DIndex(i)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                        i === safeIndex
-                          ? "bg-sky-600 text-white"
-                          : "bg-sky-50 text-sky-700 hover:bg-sky-100"
-                      }`}
-                      aria-pressed={i === safeIndex}
-                    >
-                      {m.displayName}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex justify-center">
-                <Molecule3DViewer
-                  // key forces a remount when the tab changes so the
-                  // 3dmol viewer re-initializes against the new
-                  // molecule's xyz data instead of trying to update
-                  // an existing scene in place.
-                  key={activeMolecule.moleculeId}
-                  molecule={activeMolecule}
-                  elements={content.elements}
-                  width={Math.min(
-                    400,
-                    typeof window !== "undefined"
-                      ? window.innerWidth - 64
-                      : 400
-                  )}
-                  height={Math.min(
-                    300,
-                    typeof window !== "undefined"
-                      ? Math.max(220, window.innerHeight * 0.45)
-                      : 300
-                  )}
-                />
-              </div>
-              <p className="text-center text-sm text-slate-500 mt-3">
-                {activeMolecule.displayName}
-              </p>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Mission complete overlay */}
-      {isMissionComplete && (
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-20">
-          <div className="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl relative z-10">
-            {/* Achievement badge: first-clear / new-best / mastered.
-                Hidden when replaying a same-or-worse run. */}
-            {(() => {
-              const earned = scoreState.stars;
-              const before = previousBestStars;
-              if (earned <= 0) return null;
-              if (before === 0) {
-                return (
-                  <div className="inline-block text-[11px] font-bold uppercase tracking-wider bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full mb-3">
-                    {t("game.first_clear")}
-                  </div>
-                );
-              }
-              if (earned > before) {
-                return (
-                  <div className="inline-block text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-3 py-1 rounded-full mb-3">
-                    {t("game.new_best")}
-                  </div>
-                );
-              }
-              if (earned === 3 && before === 3) {
-                return (
-                  <div className="inline-block text-[11px] font-bold uppercase tracking-wider bg-green-100 text-green-800 px-3 py-1 rounded-full mb-3">
-                    {t("game.mastered_badge")}
-                  </div>
-                );
-              }
-              return null;
-            })()}
-
-            <h3 className="text-2xl font-bold mb-2">{t("game.mission_complete")}</h3>
-            <p className="text-slate-600 mb-6">
-              {t(`missions.star_${scoreState.stars}` as const)}
-            </p>
-            <div className="flex justify-center gap-2 mb-3">
-              {[1, 2, 3].map((s, idx) => (
-                <svg
-                  key={s}
-                  className={`w-10 h-10 ${
-                    s <= scoreState.stars
-                      ? "text-yellow-400 fill-yellow-400 star-pop"
-                      : "text-slate-200"
-                  }`}
-                  style={
-                    s <= scoreState.stars
-                      ? { animationDelay: `${idx * 200}ms` }
-                      : undefined
-                  }
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                </svg>
-              ))}
-            </div>
-
-            {/* World-mastery progress line — only meaningful once a world
-                actually has missions; suppressed for partial worlds. */}
-            {worldMastery && worldMastery.total > 0 && (
-              <p className="text-xs font-medium text-slate-600 mb-6">
-                {t("game.world_perfect", {
-                  worldName: t(`content.worlds.${mission.worldId}.name`, {
-                    defaultValue: worldMastery.worldName,
-                  }),
-                  perfect: worldMastery.perfect,
-                  total: worldMastery.total,
-                })}
-              </p>
-            )}
-            <div className="flex flex-col gap-2">
-              {nextMission && (
-                <button
-                  onClick={() => {
-                    initMission(nextMission);
-                    // Update URL so a reload after starting the
-                    // next mission still has the right mission id
-                    // to restore from.
-                    router.replace(
-                      `/game?m=${encodeURIComponent(nextMission.missionId)}`
-                    );
-                  }}
-                  className="w-full py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors flex items-center justify-center gap-2"
-                >
-                  {t("game.next_mission")}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
-              <button
-                onClick={() =>
-                  goBackOr(
-                    router,
-                    mission ? `/worlds?world=${mission.worldId}` : "/worlds"
-                  )
-                }
-                className="w-full py-3 rounded-xl border border-slate-300 font-medium hover:bg-slate-50 transition-colors"
-              >
-                {nextMission ? t("game.back_to_world") : t("game.continue")}
-              </button>
-            </div>
-          </div>
-          {/* Particle burst — only on actual wins (≥1 star), skipped
-              for reduced-motion users by the component itself. Drawn
-              over the card (it ignores pointer events): behind it, the
-              card hid most of the burst on phones. */}
-          {scoreState.stars > 0 && <MissionCompleteConfetti />}
-        </div>
+      {show3D && uniqueTargetMolecules.length > 0 && (
+        <Molecule3DModal
+          molecules={uniqueTargetMolecules}
+          elements={content.elements}
+          onClose={() => setShow3D(false)}
+        />
       )}
+
+      <MissionCompleteOverlay content={content} />
 
       {/* Element details modal. Render inside the same fragment as
           the rest of the HUD so it lives above the canvas; the modal

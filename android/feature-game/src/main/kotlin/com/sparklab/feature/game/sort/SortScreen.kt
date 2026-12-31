@@ -212,7 +212,7 @@ private fun SwipeCard(molecule: Molecule, sort: SortState, mission: Mission, con
         ) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    stringResource(R.string.android_sort_progress, sort.answers.size + 1, mission.bins.sumOf { it.moleculeIds.size }),
+                    stringResource(R.string.sort_progress, sort.answers.size + 1, mission.bins.sumOf { it.moleculeIds.size }),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 MoleculePreview(molecule, content::elementBySymbol, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
@@ -229,7 +229,7 @@ private fun SwipeCard(molecule: Molecule, sort: SortState, mission: Mission, con
 @Composable
 private fun Groups(mission: Mission, sort: SortState, content: ContentBundle, onReturn: (String) -> Unit, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState())) {
-        Text(stringResource(R.string.android_sort_review), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp))
+        Text(stringResource(R.string.sort_review), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             mission.bins.forEachIndexed { i, bin ->
                 val color = BinColors[i % 2]
@@ -241,7 +241,7 @@ private fun Groups(mission: Mission, sort: SortState, content: ContentBundle, on
                     Text("${bin.name} (${here.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.padding(4.dp))
                     for (id in here) {
                         val name = content.moleculeById(id)?.displayName ?: id
-                        val label = stringResource(R.string.android_sort_return_aria, name)
+                        val label = stringResource(R.string.sort_return_aria, name)
                         Surface(
                             onClick = { onReturn(id) }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, color), modifier = Modifier.fillMaxWidth().heightIn(min = TouchTargets.Min).semantics { contentDescription = label },

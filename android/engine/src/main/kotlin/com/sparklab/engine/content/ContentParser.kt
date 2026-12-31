@@ -28,7 +28,7 @@ object ContentParser {
         const val BADGES = "badges.json"
         const val MASTERY_CHECKS = "mastery_checks.json"
 
-        /** The advanced world. The web app doesn't read this file (yet). */
+        /** The advanced worlds, in one file. */
         const val ADVANCED = "advanced.json"
     }
 

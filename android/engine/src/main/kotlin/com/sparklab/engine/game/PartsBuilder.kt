@@ -10,7 +10,8 @@ import com.sparklab.engine.model.SceneBond
 import com.sparklab.engine.model.SceneState
 
 /**
- * Rules for the advanced missions (Android only). The scene holds just the
+ * Rules for the advanced missions, mirrored in the web's
+ * src/engine/partsBuilder.ts. The scene holds just the
  * heavy atoms: hydrogens fill whatever bonds an atom has left, as in the
  * structures chemists draw. That keeps caffeine at 14 atoms instead of 24.
  *

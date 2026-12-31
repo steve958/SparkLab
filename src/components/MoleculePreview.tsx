@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { withoutHydrogens } from "@/engine/partsBuilder";
 import type { Element, Molecule } from "@/types";
 
 interface MoleculePreviewProps {
@@ -8,8 +9,8 @@ interface MoleculePreviewProps {
   elements: Element[];
   // Side length of the rendered SVG in CSS pixels. The viewBox is a
   // fixed 100×100 unit grid so atoms / bonds keep relative proportions
-  // at any pixel size.
-  size?: number;
+  // at any pixel size. A string such as "100%" fills the parent.
+  size?: number | string;
 }
 
 // Static 2D Lewis-style preview of a molecule. Used in the game HUD
@@ -29,9 +30,13 @@ export default function MoleculePreview({
   elements,
   size = 36,
 }: MoleculePreviewProps) {
-  const graph = molecule.allowedBondGraph;
-  const positions = layoutMolecule(graph);
-  const atomR = atomRadiusFor(graph.nodes.length);
+  // Advanced molecules bring their own drawing and are shown without
+  // hydrogens, as when building them.
+  const ready = molecule.coords2d;
+  const graph = ready ? withoutHydrogens(molecule.allowedBondGraph) : molecule.allowedBondGraph;
+  const { positions, atomR } = ready
+    ? fitDrawing(ready.slice(0, graph.nodes.length))
+    : { positions: layoutMolecule(graph), atomR: atomRadiusFor(graph.nodes.length) };
   // Stable id prefix for gradient defs so multiple previews on the
   // page don't collide on the same `bond-0` URL fragment.
   const gradientId = useId();
@@ -116,6 +121,19 @@ export default function MoleculePreview({
       })}
     </svg>
   );
+}
+
+/** Scales a ready drawing (a bond is about 1 long) to the 100×100 viewBox. */
+function fitDrawing(coords: number[][]) {
+  const [xs, ys] = [0, 1].map((k) => coords.map((c) => c[k]));
+  const middle = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+  const [mx, my] = [middle(xs), middle(ys)];
+  const span = Math.max(Math.max(...xs) - mx, Math.max(...ys) - my);
+  const scale = Math.min(28, 48 / (span + 0.33));
+  return {
+    positions: coords.map(([x, y]) => ({ x: 50 + (x - mx) * scale, y: 50 + (y - my) * scale })),
+    atomR: 0.33 * scale,
+  };
 }
 
 function atomRadiusFor(nodeCount: number): number {

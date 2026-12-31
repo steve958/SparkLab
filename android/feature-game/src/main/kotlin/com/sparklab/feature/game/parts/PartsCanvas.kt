@@ -193,7 +193,7 @@ internal fun PartsCanvas(
     for (atom in scene.atoms) {
         val center = targets[atom.id] ?: continue
         val name = listOfNotNull(PartsBuilder.label(scene, atom.id), atom.tag).joinToString(" ")
-        val label = stringResource(R.string.android_parts_atom_aria, name, scene.bondsOf(atom.id).size)
+        val label = stringResource(R.string.parts_atom_aria, name, scene.bondsOf(atom.id).size)
         val seen = center * zoomIn + pan
         Box(
             Modifier.offset((seen.x - 22f).dp, (seen.y - 22f).dp).size(44.dp).semantics {
@@ -205,7 +205,7 @@ internal fun PartsCanvas(
     }
 
     if (zoomIn > 1.02f) FilledTonalIconButton(onClick = { look(1f, Offset.Zero) }, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(48.dp)) {
-        Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.android_parts_fit))
+        Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.parts_fit))
     }
 }
 

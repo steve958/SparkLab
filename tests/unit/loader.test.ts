@@ -101,6 +101,7 @@ function stubFetch(b: ReturnType<typeof bundle>) {
     "/data/strings.json": b.strings,
     "/data/badges.json": b.badges,
     "/data/mastery_checks.json": b.masteryChecks,
+    "/data/advanced.json": { worlds: [], missions: [], parts: [], molecules: [], strings: [] },
   };
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
@@ -133,7 +134,7 @@ describe("loader / validateBundle", () => {
 
     await loadContent();
     await loadContent();
-    expect(calls).toBe(9); // one per data file, only on the first call
+    expect(calls).toBe(10); // one per data file, only on the first call
   });
 
   it("rejects when two elements share a symbol", async () => {

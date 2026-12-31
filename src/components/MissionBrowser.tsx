@@ -7,7 +7,7 @@ import { useProgressStore } from "@/store/progressStore";
 import { useGameStore } from "@/store/gameStore";
 import { goBackOr } from "@/lib/navigation";
 import type { Mission } from "@/types";
-import type { ContentBundle } from "@/data/loader";
+import { findMolecule, type ContentBundle } from "@/data/loader";
 import {
   Star,
   Lock,
@@ -293,11 +293,7 @@ export default function MissionBrowser({ content, worldId }: MissionBrowserProps
               buildCondition && buildCondition.type === "build-molecule"
                 ? buildCondition.targetMoleculeId
                 : mission.allowedMolecules[0];
-            if (moleculeId) {
-              targetMolecule =
-                content.molecules.find((m) => m.moleculeId === moleculeId) ??
-                null;
-            }
+            targetMolecule = findMolecule(content, moleculeId);
           }
 
           return (

@@ -42,11 +42,19 @@ export default function LabHub() {
   const totalStars = progress.reduce((sum, p) => sum + p.stars, 0);
   const completedMissions = progress.filter((p) => p.stars > 0).length;
 
+  const ageBand = currentProfile?.ageBand;
+
   // Current quest: first unlocked, not-yet-completed mission, scanning
   // worlds in their authored order. Null if everything is mastered.
   const currentQuest = useMemo(() => {
     if (!content) return null;
-    for (const world of content.worlds) {
+    // The advanced worlds come first for 15+ players and are never suggested
+    // to younger ones (who can still open them from the map).
+    const isAdvanced = (w: { ageBand: string }) => w.ageBand === "15-16";
+    const core = content.worlds.filter((w) => !isAdvanced(w));
+    const worlds =
+      ageBand === "15-16" ? [...content.worlds.filter(isAdvanced), ...core] : core;
+    for (const world of worlds) {
       const worldMissions = content.missions.filter(
         (m) => m.worldId === world.worldId
       );
@@ -61,7 +69,7 @@ export default function LabHub() {
       }
     }
     return null;
-  }, [content, progress, isMissionUnlocked]);
+  }, [content, progress, isMissionUnlocked, ageBand]);
 
   const recentDiscoveries = discoveries.slice(0, 3);
 

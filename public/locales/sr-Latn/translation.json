@@ -49,7 +49,8 @@
     "missions_aria": "{{completed}} od {{total}} misija",
     "world_not_found": "Svet nije pronađen.",
     "load_failed": "Učitavanje sadržaja nije uspelo: {{error}}",
-    "retry": "Pokušaj ponovo"
+    "retry": "Pokušaj ponovo",
+    "advanced": "Napredno"
   },
   "mastery": {
     "phase_pre": "Početna provera — šta već znaš",
@@ -367,6 +368,36 @@
     "kind_sandbox": "Peskovnik",
     "kind_element": "Element",
     "kind_discovery": "Otkriće"
+  },
+  "parts": {
+    "goal": "Cilj",
+    "yours": "Tvoje",
+    "cut": "Raskini vezu",
+    "remove": "Ukloni atom",
+    "join_tip": "Sada dodirni atom sa kojim ga spajaš.",
+    "single": "Jednostruka",
+    "double": "Dvostruka",
+    "triple": "Trostruka",
+    "add_aria": "Dodaj: {{name}}",
+    "atom_aria": "{{atom}}, broj veza: {{bonds}}",
+    "full": "{{element}} već ima sve svoje veze ({{bonds}}).",
+    "empty": "Prvo dodaj atome.",
+    "separate": "Još nije jedan molekul. Odvojenih delova: {{pieces}}. Prevuci od atoma do atoma da ih spojiš.",
+    "formula": "Atomi se ne poklapaju: imaš {{yours}}, a cilj je {{target}}.",
+    "hydrogens": "Samo se vodonici ne poklapaju: imaš {{yours}}, a cilj je {{target}}. Svaka dvostruka veza ili prsten oduzima dva vodonika.",
+    "isomer": "Atomi su tačni, ali struktura nije: ovo je izomer. Ista formula, drugi molekul! Cilj: {{name}}.",
+    "water": "Izdvojeno molekula vode: {{waters}}",
+    "link_only": "Prevuci od –OH jedne jedinice do –OH druge.",
+    "metal": "Magnezijum staje samo između četiri azota velikog prstena.",
+    "brief": "Prikaži zadatak",
+    "fit": "Prikaži sve",
+    "strongest": "Ova veza je već najjača moguća."
+  },
+  "sort": {
+    "progress": "Kartica {{card}} od {{total}}",
+    "review": "Sve je razvrstano. Dodirni naziv da vratiš karticu ili pritisni Proveri.",
+    "return_aria": "Vrati: {{name}}",
+    "wrong": "U pogrešnoj grupi: {{wrong}}. Te kartice su ponovo na gomili."
   },
   "content": {
     "worlds": {

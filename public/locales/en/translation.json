@@ -49,7 +49,8 @@
     "missions_aria": "{{completed}} of {{total}} missions",
     "world_not_found": "World not found.",
     "load_failed": "Failed to load content: {{error}}",
-    "retry": "Retry"
+    "retry": "Retry",
+    "advanced": "Advanced"
   },
   "mastery": {
     "phase_pre": "Pre-check — what you already know",
@@ -365,6 +366,36 @@
     "kind_sandbox": "Sandbox",
     "kind_element": "Element",
     "kind_discovery": "Discovery"
+  },
+  "parts": {
+    "goal": "Goal",
+    "yours": "Yours",
+    "cut": "Cut bond",
+    "remove": "Remove atom",
+    "join_tip": "Now tap the atom to join it to.",
+    "single": "Single",
+    "double": "Double",
+    "triple": "Triple",
+    "add_aria": "Add: {{name}}",
+    "atom_aria": "{{atom}}, bonds: {{bonds}}",
+    "full": "{{element}} already has all its bonds ({{bonds}}).",
+    "empty": "Add some atoms first.",
+    "separate": "Not one molecule yet: there are {{pieces}} separate pieces. Slide from atom to atom to join them.",
+    "formula": "The atoms don't match: you have {{yours}}, the goal is {{target}}.",
+    "hydrogens": "Only the hydrogens are off: you have {{yours}}, the goal is {{target}}. Each double bond or ring takes away two hydrogens.",
+    "isomer": "Right atoms, wrong structure: you built an isomer of {{name}}. Same formula, different molecule!",
+    "water": "Water released: {{waters}}",
+    "link_only": "Slide from an –OH of one unit to an –OH of another.",
+    "metal": "Magnesium only fits between the four nitrogens of the big ring.",
+    "brief": "Show the task",
+    "fit": "Show everything",
+    "strongest": "This bond is already as strong as it can be."
+  },
+  "sort": {
+    "progress": "Card {{card}} of {{total}}",
+    "review": "All sorted. Tap a name to put its card back, or press Check.",
+    "return_aria": "Put back: {{name}}",
+    "wrong": "In the wrong group: {{wrong}}. Those cards are back on the pile."
   },
   "content": {
     "worlds": {},

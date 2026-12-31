@@ -86,7 +86,7 @@ import com.sparklab.feature.game.HintPanel
 import com.sparklab.feature.game.Molecule3DDialog
 
 /**
- * Advanced missions (Android only so far): build a structure from atoms and
+ * Advanced missions: build a structure from atoms and
  * ready-made parts, with hydrogens filling in by themselves. The rules are
  * in [PartsBuilder].
  */
@@ -103,7 +103,7 @@ internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule,
                 },
                 actions = {
                     IconButton(onClick = { showBrief = !showBrief }, enabled = state.history.scene.atoms.isNotEmpty()) {
-                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.android_parts_brief))
+                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.parts_brief))
                     }
                     IconButton(onClick = viewModel::toggleHint) {
                         BadgedBox(badge = { if (state.hintsUsed > 0) with(LocalDensity.current) { Badge { Text("${state.hintsUsed}", fontSize = 11.dp.toSp(), lineHeight = 14.dp.toSp()) } } }) {
@@ -136,7 +136,7 @@ internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule,
             // Each link between two sugar units let one water go.
             if (mission.condense) (scene.atoms.count { it.elementId == "C" } / 6 - MoleculeShape.pieces(scene).size).takeIf { it > 0 }?.let { waters ->
                 Text(
-                    stringResource(R.string.android_parts_water, waters), style = MaterialTheme.typography.titleSmall, color = Color(0xFF0369A1),
+                    stringResource(R.string.parts_water, waters), style = MaterialTheme.typography.titleSmall, color = Color(0xFF0369A1),
                     modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -192,7 +192,7 @@ private fun Formulas(scene: SceneState, target: Molecule) {
     val yours = remember(scene) { PartsBuilder.formula(scene) }
     val match = goal == yours
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((label, formula, done) in listOf(Triple(R.string.android_parts_goal, goal, false), Triple(R.string.android_parts_yours, yours.ifEmpty { "–" }, match))) {
+        for ((label, formula, done) in listOf(Triple(R.string.parts_goal, goal, false), Triple(R.string.parts_yours, yours.ifEmpty { "–" }, match))) {
             val shape = RoundedCornerShape(14.dp)
             Column(
                 Modifier.weight(1f).clip(shape)
@@ -229,16 +229,16 @@ private fun Tools(state: GameUiState, scene: SceneState, pieces: List<MoleculePa
                 FilledTonalButton(onClick = { viewModel.deleteBond(bond.id) }, modifier = Modifier.heightIn(min = TouchTargets.Min)) {
                     Icon(Icons.Filled.ContentCut, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.android_parts_cut))
+                    Text(stringResource(R.string.parts_cut))
                 }
             }
             atom != null -> {
                 if (!condense) FilledTonalButton(onClick = { viewModel.deleteAtom(atom.id) }, modifier = Modifier.heightIn(min = TouchTargets.Min)) {
                     Icon(Icons.Filled.Delete, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.android_parts_remove))
+                    Text(stringResource(R.string.parts_remove))
                 }
-                Text(stringResource(R.string.android_parts_join_tip), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(220.dp))
+                Text(stringResource(R.string.parts_join_tip), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(220.dp))
             }
             else -> for (piece in pieces) PieceButton(piece, content) { viewModel.addPart(piece) }
         }
@@ -246,9 +246,9 @@ private fun Tools(state: GameUiState, scene: SceneState, pieces: List<MoleculePa
 }
 
 private fun BondType.label() = when (this) {
-    BondType.COVALENT_DOUBLE -> R.string.android_parts_double
-    BondType.COVALENT_TRIPLE -> R.string.android_parts_triple
-    else -> R.string.android_parts_single
+    BondType.COVALENT_DOUBLE -> R.string.parts_double
+    BondType.COVALENT_TRIPLE -> R.string.parts_triple
+    else -> R.string.parts_single
 }
 
 /** A tray card with the piece drawn as it will appear, hydrogens included. */
@@ -256,7 +256,7 @@ private fun BondType.label() = when (this) {
 private fun PieceButton(piece: MoleculePart, content: ContentBundle, onAdd: () -> Unit) {
     val lone = piece.nodes.size == 1
     val name = if (lone) content.elementBySymbol(piece.nodes[0])?.name ?: piece.name else piece.name
-    val label = stringResource(R.string.android_parts_add_aria, name)
+    val label = stringResource(R.string.parts_add_aria, name)
     val measurer = rememberTextMeasurer()
     val scene = remember(piece) {
         var n = 0

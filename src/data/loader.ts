@@ -4,6 +4,7 @@ import type {
   Molecule,
   Reaction,
   Mission,
+  MoleculePart,
   World,
   LocalizedString,
   BadgeDefinition,
@@ -20,6 +21,28 @@ export interface ContentBundle {
   strings: LocalizedString[];
   badges: BadgeDefinition[];
   masteryChecks: WorldMasteryCheck[];
+  // Targets of the advanced missions. Kept apart from `molecules` so the
+  // sandbox and the children's missions don't see them; look either kind
+  // up with `findMolecule`.
+  advancedMolecules: Molecule[];
+  parts: MoleculePart[];
+}
+
+/** public/data/advanced.json: the advanced worlds, shared with the Android app. */
+interface AdvancedContent {
+  worlds: World[];
+  missions: Mission[];
+  parts: MoleculePart[];
+  molecules: Molecule[];
+  strings: LocalizedString[];
+}
+
+export function findMolecule(
+  content: Pick<ContentBundle, "molecules" | "advancedMolecules">,
+  id: string | null | undefined
+): Molecule | null {
+  const match = (m: Molecule) => m.moleculeId === id;
+  return content.molecules.find(match) ?? content.advancedMolecules.find(match) ?? null;
 }
 
 let cache: ContentBundle | null = null;
@@ -37,6 +60,7 @@ export async function loadContent(): Promise<ContentBundle> {
     strings,
     badges,
     masteryChecks,
+    advanced,
   ] = await Promise.all([
     fetch("/data/elements.json").then((r) => r.json() as Promise<Element[]>),
     fetch("/data/bond_rules.json").then(
@@ -59,6 +83,9 @@ export async function loadContent(): Promise<ContentBundle> {
     fetch("/data/mastery_checks.json").then(
       (r) => r.json() as Promise<WorldMasteryCheck[]>
     ),
+    fetch("/data/advanced.json").then(
+      (r) => r.json() as Promise<AdvancedContent>
+    ),
   ]);
 
   const bundle: ContentBundle = {
@@ -66,11 +93,13 @@ export async function loadContent(): Promise<ContentBundle> {
     bondRules,
     molecules,
     reactions,
-    missions,
-    worlds,
-    strings,
+    missions: [...missions, ...advanced.missions],
+    worlds: [...worlds, ...advanced.worlds],
+    strings: [...strings, ...advanced.strings],
     badges,
     masteryChecks,
+    advancedMolecules: advanced.molecules,
+    parts: advanced.parts,
   };
 
   validateBundle(bundle);
@@ -100,7 +129,7 @@ function validateBundle(bundle: ContentBundle): void {
 
   // Validate molecule IDs are unique
   const moleculeIds = new Set<string>();
-  for (const mol of bundle.molecules) {
+  for (const mol of [...bundle.molecules, ...bundle.advancedMolecules]) {
     if (moleculeIds.has(mol.moleculeId)) {
       errors.push(`Duplicate molecule ID: ${mol.moleculeId}`);
     }
@@ -123,7 +152,12 @@ function validateBundle(bundle: ContentBundle): void {
     if (!worldIds.has(mission.worldId)) {
       errors.push(`Mission ${mission.missionId} references unknown world ${mission.worldId}`);
     }
-    for (const molId of mission.allowedMolecules) {
+    for (const partId of mission.parts ?? []) {
+      if (!bundle.parts.some((p) => p.partId === partId)) {
+        errors.push(`Mission ${mission.missionId} references unknown part ${partId}`);
+      }
+    }
+    for (const molId of [...mission.allowedMolecules, ...(mission.bins ?? []).flatMap((b) => b.moleculeIds)]) {
       if (!moleculeIds.has(molId)) {
         errors.push(`Mission ${mission.missionId} references unknown molecule ${molId}`);
       }

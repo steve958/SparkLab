@@ -37,7 +37,7 @@ sealed interface CheckMessage {
     /** R.string.game_reaction_not_found */
     data object ReactionNotFound : CheckMessage
 
-    /** Advanced missions (R.string.android_parts_*): nothing built, several pieces, other atoms, or the same atoms joined differently. */
+    /** Advanced missions (R.string.parts_*): nothing built, several pieces, other atoms, or the same atoms joined differently. */
     data object PartsEmpty : CheckMessage
     data class PartsSeparate(val pieces: Int) : CheckMessage
     data class PartsFormula(val yours: String, val target: String) : CheckMessage

@@ -17,6 +17,7 @@ import { calculateScore } from "@/engine/scoring";
 import { analyzeAttempt, generateAdaptiveHint } from "@/engine/hints";
 import { evaluateBadges } from "@/engine/badges";
 import { planBond } from "@/engine/bondPlanner";
+import { checkParts, isGroup, misplaced } from "@/engine/partsBuilder";
 import type {
   AttemptOutcome,
   BadgeDefinition,
@@ -39,7 +40,8 @@ const elements = load<Element[]>("elements.json");
 const bondRules = load<BondRule[]>("bond_rules.json");
 const molecules = load<Molecule[]>("molecules.json");
 const reactions = load<Reaction[]>("reactions.json");
-const missions = load<Mission[]>("missions.json");
+const advanced = load<{ missions: Mission[]; molecules: Molecule[] }>("advanced.json");
+const missions = [...load<Mission[]>("missions.json"), ...advanced.missions];
 const badges = load<BadgeDefinition[]>("badges.json");
 
 type CompactAtom = [string, string, number, number, ("reactants" | "products")?];
@@ -70,7 +72,7 @@ function mission(id: string): Mission {
 function scene(s: CompactScene): { atoms: SceneAtom[]; bonds: SceneBond[] } {
   return {
     atoms: s.atoms.map(([id, symbol, x, y, side]) => {
-      const z = element(symbol).atomicNumber;
+      const z = isGroup(symbol) ? 0 : element(symbol).atomicNumber;
       const atom: SceneAtom = { id, elementId: symbol, x, y, protons: z, neutrons: 0, electrons: z };
       if (side) atom.side = side;
       return atom;
@@ -148,6 +150,13 @@ function run(c: GoldenCase): Record<string, unknown> {
         explanation: p.kind === "refused" ? p.explanation : null,
       };
     }
+    case "checkParts": {
+      const target = mission(i.missionId).allowedMolecules[0];
+      const r = checkParts(scene(i.scene), advanced.molecules.find((m) => m.moleculeId === target)!);
+      return { ...r };
+    }
+    case "misplaced":
+      return { moleculeIds: misplaced(mission(i.missionId), new Map(i.answers as [string, number][])) };
     default:
       throw new Error(`fixture uses unknown fn "${c.fn}"`);
   }

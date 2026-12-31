@@ -53,6 +53,8 @@ export interface GameStore {
   setAtomSide: (atomId: string, side: "reactants" | "products") => void;
   addBond: (bond: SceneBond) => void;
   removeBond: (bondId: string) => void;
+  /** Replaces atoms and bonds as one undo step (advanced missions). */
+  setScene: (atoms: SceneAtom[], bonds: SceneBond[]) => void;
   setSelectedAtom: (atomId: string | null) => void;
   setSelectedBond: (bondId: string | null) => void;
   setHoveredAtom: (atomId: string | null) => void;
@@ -282,6 +284,18 @@ export const useGameStore = create<GameStore>((set) => ({
       };
     }),
 
+  setScene: (atoms, bonds) =>
+    set((state) => {
+      const next: SceneState = { ...state.scene, atoms, bonds };
+      return {
+        scene: next,
+        selectedAtomId: atoms.some((a) => a.id === state.selectedAtomId) ? state.selectedAtomId : null,
+        selectedBondId: bonds.some((b) => b.id === state.selectedBondId) ? state.selectedBondId : null,
+        undoStack: [...state.undoStack, { type: "set-scene", payload: next, inverse: state.scene }],
+        redoStack: [],
+      };
+    }),
+
   // Atom and bond selection are mutually exclusive in the UI: selecting one
   // clears the other so the HUD/keyboard always have a single target.
   setSelectedAtom: (atomId) =>
@@ -349,6 +363,9 @@ export const useGameStore = create<GameStore>((set) => ({
             bonds: [...state.scene.bonds, lastCommand.inverse as SceneBond],
           };
           break;
+        case "set-scene":
+          newScene = lastCommand.inverse as SceneState;
+          break;
       }
 
       return {
@@ -415,6 +432,9 @@ export const useGameStore = create<GameStore>((set) => ({
           };
           break;
         }
+        case "set-scene":
+          newScene = nextCommand.payload as SceneState;
+          break;
       }
 
       return {

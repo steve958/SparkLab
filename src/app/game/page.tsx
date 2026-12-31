@@ -21,6 +21,9 @@ import ExplanationQuizModal from "@/components/ExplanationQuizModal";
 import OnboardingCoachmark from "@/components/OnboardingCoachmark";
 import ZoomTutorialCoachmark from "@/components/ZoomTutorialCoachmark";
 import AtomSpinner from "@/components/AtomSpinner";
+import MissionCompleteOverlay from "@/components/MissionCompleteOverlay";
+import PartsGame from "@/components/advanced/PartsGame";
+import SortGame from "@/components/advanced/SortGame";
 import { goBackOr } from "@/lib/navigation";
 import { connectAtoms } from "@/game/bondActions";
 import { ArrowRight } from "lucide-react";
@@ -186,6 +189,30 @@ export default function GamePage() {
     },
     [mission, finalizeMission]
   );
+
+  // Advanced missions check themselves (PartsGame, SortGame) and call this
+  // once solved. Their quiz and explanation are translated.
+  const handleAdvancedSolved = useCallback(() => {
+    if (!mission || !content) return;
+    const subject = mission.bins ? mission.missionId : mission.allowedMolecules[0];
+    const explanation = t(`content.explanations.${subject}`, {
+      defaultValue: getString(content.strings, `explanation_${subject}`, "en"),
+    });
+    const quiz = mission.explanationQuiz;
+    if (!quiz) {
+      void finalizeMission(null, explanation);
+      return;
+    }
+    const key = `content.missions.${mission.missionId}.quiz`;
+    setPendingQuiz({
+      explanationText: explanation,
+      quiz: {
+        ...quiz,
+        question: t(`${key}.question`, { defaultValue: quiz.question }),
+        options: quiz.options.map((o, i) => t(`${key}.options.${i}`, { defaultValue: o })),
+      },
+    });
+  }, [mission, content, finalizeMission, t]);
 
   const checkMission = useCallback(async () => {
     if (!mission || !content) return;
@@ -579,6 +606,8 @@ export default function GamePage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const state = useGameStore.getState();
+      // The advanced missions have their own keyboard handling.
+      if (state.currentMission?.parts || state.currentMission?.bins) return;
       const selectedId = state.selectedAtomId;
 
       // Arrow keys: nudge selected atom
@@ -673,6 +702,29 @@ export default function GamePage() {
     );
   }
 
+  const quizModal = pendingQuiz && (
+    <ExplanationQuizModal
+      quiz={pendingQuiz.quiz}
+      explanationText={pendingQuiz.explanationText}
+      onAnswer={(correct) => {
+        const text = pendingQuiz.explanationText;
+        setPendingQuiz(null);
+        void finalizeMission(correct, text);
+      }}
+    />
+  );
+
+  if (content && (mission.parts || mission.bins)) {
+    const Game = mission.bins ? SortGame : PartsGame;
+    return (
+      <main className="flex-1 flex flex-col h-[100svh] overflow-hidden relative">
+        <Game key={mission.missionId} content={content} mission={mission} onSolved={handleAdvancedSolved} />
+        <MissionCompleteOverlay content={content} />
+        {quizModal}
+      </main>
+    );
+  }
+
   return (
     <main className="flex-1 flex flex-col h-[100svh] overflow-hidden">
       {content && <GameHUD content={content} />}
@@ -737,17 +789,7 @@ export default function GamePage() {
         </div>
       </div>
 
-      {pendingQuiz && (
-        <ExplanationQuizModal
-          quiz={pendingQuiz.quiz}
-          explanationText={pendingQuiz.explanationText}
-          onAnswer={(correct) => {
-            const text = pendingQuiz.explanationText;
-            setPendingQuiz(null);
-            void finalizeMission(correct, text);
-          }}
-        />
-      )}
+      {quizModal}
     </main>
   );
 }

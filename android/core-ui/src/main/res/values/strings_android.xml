@@ -47,7 +47,6 @@
     <!-- Texts the web has only in English, inside its code. -->
     <string name="android_bond_upgraded_double">Upgraded to a double bond.</string>
     <string name="android_bond_upgraded_triple">Upgraded to a triple bond.</string>
-    <string name="android_bond_strongest">This bond is already as strong as it can be.</string>
     <string name="android_password_short">Use at least 8 characters.</string>
     <string name="android_password_long">Keep it under 200 characters.</string>
     <string name="android_account_exists">An account with that email already exists.</string>
@@ -77,33 +76,4 @@
         <item quantity="other">%1$d neutrons</item>
     </plurals>
     <string name="android_built_molecule">You built %1$s!</string>
-
-    <!-- Advanced missions: parts/PartsScreen.kt -->
-    <string name="android_parts_goal">Goal</string>
-    <string name="android_parts_yours">Yours</string>
-    <string name="android_parts_cut">Cut bond</string>
-    <string name="android_parts_remove">Remove atom</string>
-    <string name="android_parts_join_tip">Now tap the atom to join it to.</string>
-    <string name="android_parts_single">Single</string>
-    <string name="android_parts_double">Double</string>
-    <string name="android_parts_triple">Triple</string>
-    <string name="android_parts_add_aria">Add: %1$s</string>
-    <string name="android_parts_atom_aria" tools:ignore="PluralsCandidate">%1$s, bonds: %2$d</string>
-    <string name="android_parts_full" tools:ignore="PluralsCandidate">%1$s already has all its bonds (%2$d).</string>
-    <string name="android_parts_empty">Add some atoms first.</string>
-    <string name="android_parts_separate" tools:ignore="PluralsCandidate">Not one molecule yet: there are %1$d separate pieces. Slide from atom to atom to join them.</string>
-    <string name="android_parts_formula">The atoms don\'t match: you have %1$s, the goal is %2$s.</string>
-    <string name="android_parts_hydrogens">Only the hydrogens are off: you have %1$s, the goal is %2$s. Each double bond or ring takes away two hydrogens.</string>
-    <string name="android_parts_isomer">Right atoms, wrong structure: you built an isomer of %1$s. Same formula, different molecule!</string>
-    <string name="android_parts_water" tools:ignore="PluralsCandidate">Water released: %1$d</string>
-    <string name="android_parts_link_only">Slide from an –OH of one unit to an –OH of another.</string>
-    <string name="android_parts_metal">Magnesium only fits between the four nitrogens of the big ring.</string>
-    <string name="android_parts_brief">Show the task</string>
-    <string name="android_parts_fit">Show everything</string>
-
-    <!-- Sorting missions: sort/SortScreen.kt -->
-    <string name="android_sort_progress" tools:ignore="PluralsCandidate">Card %1$d of %2$d</string>
-    <string name="android_sort_review">All sorted. Tap a name to put its card back, or press Check.</string>
-    <string name="android_sort_return_aria">Put back: %1$s</string>
-    <string name="android_sort_wrong" tools:ignore="PluralsCandidate">In the wrong group: %1$d. Those cards are back on the pile.</string>
 </resources>

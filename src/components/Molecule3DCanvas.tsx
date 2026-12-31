@@ -135,7 +135,7 @@ export default function Molecule3DCanvas({
       viewer = createViewer(container, { backgroundColor: "white" });
       if (!viewer || destroyed) return;
 
-      const coords = PRESET_COORDS[molecule.moleculeId];
+      const coords = molecule.coords3d ?? PRESET_COORDS[molecule.moleculeId];
       const { nodes, edges } = molecule.allowedBondGraph;
       const positions = nodes.map((_, i) => {
         const [x, y, z] = coords?.[i] ?? [i * 1.8, 0, 0];
@@ -187,7 +187,8 @@ export default function Molecule3DCanvas({
       const spinAxis = tipped ? "z" : "y";
 
       viewer.zoomTo();
-      viewer.zoom(1.8); // zoomTo leaves small molecules tiny
+      // zoomTo leaves small molecules tiny; large ones already fill the view.
+      viewer.zoom(nodes.length <= 10 ? 1.8 : nodes.length <= 30 ? 1.3 : 1);
       viewer.render();
 
       // Default spin about the vertical axis so the player sees the 3D shape

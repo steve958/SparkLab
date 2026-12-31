@@ -297,7 +297,7 @@ class GameViewModel @Inject constructor(
                 select(null)
             }
             is BondPlan.AlreadyStrongest -> {
-                showFeedback(UiText.Res(R.string.android_bond_strongest), FeedbackType.INFO)
+                showFeedback(UiText.Res(R.string.parts_strongest), FeedbackType.INFO)
                 select(null)
             }
             is BondPlan.Refused -> {
@@ -560,7 +560,7 @@ class GameViewModel @Inject constructor(
         if (existing != null) {
             val choices = PartsBuilder.choices(scene, existing)
             val next = choices.getOrNull(choices.indexOf(existing.bondType) + 1)
-            if (next != null) setBond(existing.id, next) else showFeedback(UiText.Res(R.string.android_bond_strongest), FeedbackType.INFO)
+            if (next != null) setBond(existing.id, next) else showFeedback(UiText.Res(R.string.parts_strongest), FeedbackType.INFO)
             select(null)
             return
         }
@@ -576,7 +576,7 @@ class GameViewModel @Inject constructor(
         if (full != null) {
             select(null)
             showFeedback(
-                UiText.Res(R.string.android_parts_full, listOf(elementFor(full.elementId)?.name ?: full.elementId, PartsBuilder.valence(full.elementId))),
+                UiText.Res(R.string.parts_full, listOf(elementFor(full.elementId)?.name ?: full.elementId, PartsBuilder.valence(full.elementId))),
                 FeedbackType.ERROR,
             )
             return
@@ -596,7 +596,7 @@ class GameViewModel @Inject constructor(
         select(null)
         val c = PartsBuilder.condensation(scene, from, to)
         if (c == null) {
-            showFeedback(UiText.Res(R.string.android_parts_link_only), FeedbackType.INFO)
+            showFeedback(UiText.Res(R.string.parts_link_only), FeedbackType.INFO)
             return
         }
         clearHelp()
@@ -617,7 +617,7 @@ class GameViewModel @Inject constructor(
         select(null)
         val seats = PartsBuilder.metalSeats(scene, metalId, onto)
         if (seats == null) {
-            showFeedback(UiText.Res(R.string.android_parts_metal), FeedbackType.INFO)
+            showFeedback(UiText.Res(R.string.parts_metal), FeedbackType.INFO)
             return
         }
         clearHelp()
@@ -696,7 +696,7 @@ class GameViewModel @Inject constructor(
         }
         failedChecks++
         updateSort { it.copy(answers = it.answers - wrong) }
-        showFeedback(UiText.Res(R.string.android_sort_wrong, listOf(wrong.size)), FeedbackType.ERROR)
+        showFeedback(UiText.Res(R.string.sort_wrong, listOf(wrong.size)), FeedbackType.ERROR)
     }
 
     // --- Feedback & hints -----------------------------------------------------
@@ -911,11 +911,11 @@ class GameViewModel @Inject constructor(
         is CheckMessage.CountAtomsFail -> UiText.Res(R.string.game_count_atoms_fail, listOf(have.toString(), element, target.toString()))
         is CheckMessage.WrongMolecule -> UiText.Res(R.string.game_wrong_molecule, listOf(displayName(builtMoleculeId), displayName(targetMoleculeId)))
         CheckMessage.ReactionNotFound -> UiText.Res(R.string.game_reaction_not_found)
-        CheckMessage.PartsEmpty -> UiText.Res(R.string.android_parts_empty)
-        is CheckMessage.PartsSeparate -> UiText.Res(R.string.android_parts_separate, listOf(pieces))
-        is CheckMessage.PartsFormula -> UiText.Res(R.string.android_parts_formula, listOf(yours, target))
-        is CheckMessage.PartsHydrogens -> UiText.Res(R.string.android_parts_hydrogens, listOf(yours, target))
-        is CheckMessage.PartsIsomer -> UiText.Res(R.string.android_parts_isomer, listOf(displayName(targetMoleculeId)))
+        CheckMessage.PartsEmpty -> UiText.Res(R.string.parts_empty)
+        is CheckMessage.PartsSeparate -> UiText.Res(R.string.parts_separate, listOf(pieces))
+        is CheckMessage.PartsFormula -> UiText.Res(R.string.parts_formula, listOf(yours, target))
+        is CheckMessage.PartsHydrogens -> UiText.Res(R.string.parts_hydrogens, listOf(yours, target))
+        is CheckMessage.PartsIsomer -> UiText.Res(R.string.parts_isomer, listOf(displayName(targetMoleculeId)))
         CheckMessage.NotCheckable -> UiText.Res(R.string.game_checking)
     }
 

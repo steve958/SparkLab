@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { useProgressStore } from "@/store/progressStore";
 import { goBackOr } from "@/lib/navigation";
-import { loadContent, type ContentBundle } from "@/data/loader";
+import { findMolecule, loadContent, type ContentBundle } from "@/data/loader";
 import MoleculePreview from "@/components/MoleculePreview";
 import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
 import type { Discovery, Molecule } from "@/types";
@@ -179,7 +179,7 @@ function resolveMolecule(
   content: ContentBundle
 ): Molecule | null {
   if (d.kind === "sandbox-molecule") {
-    return content.molecules.find((m) => m.moleculeId === d.refId) ?? null;
+    return findMolecule(content, d.refId);
   }
   if (d.kind === "mission-complete") {
     const mission = content.missions.find((m) => m.missionId === d.refId);
@@ -192,8 +192,7 @@ function resolveMolecule(
       buildCondition && buildCondition.type === "build-molecule"
         ? buildCondition.targetMoleculeId
         : mission.allowedMolecules[0];
-    if (!targetId) return null;
-    return content.molecules.find((m) => m.moleculeId === targetId) ?? null;
+    return findMolecule(content, targetId);
   }
   return null;
 }

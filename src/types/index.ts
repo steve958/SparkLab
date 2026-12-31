@@ -98,6 +98,31 @@ export interface Molecule {
   difficulty: Difficulty;
   uses3dTemplate: boolean;
   factKey: string;
+  // --- Advanced molecules (advanced.json) only ---
+  /** Flat drawing, one [x, y] per node, y down. */
+  coords2d?: number[][];
+  /** Real shape in ångströms, one [x, y, z] per node. */
+  coords3d?: number[][];
+  /** Other correct drawings: each lists the [from, to, order] bonds that differ. */
+  alternateBonds?: number[][][];
+  /** Atoms the player handles as one block, such as chlorophyll's long tail. */
+  groups?: AtomGroup[];
+}
+
+export interface AtomGroup {
+  symbol: string;
+  atoms: number[];
+}
+
+/** A ready-made piece for the advanced missions, without hydrogens. */
+export interface MoleculePart {
+  partId: string;
+  name: string;
+  nodes: string[]; // element symbols
+  bonds: number[][]; // [from, to, order]
+  coords: number[][]; // in bond lengths, y down
+  /** Position numbers shown on some atoms, by node. */
+  tags?: Record<string, string>;
 }
 
 export interface BondGraph {
@@ -148,6 +173,17 @@ export interface Mission {
   ageBand: AgeBand;
   prerequisites: string[]; // missionIds
   explanationQuiz?: ExplanationQuiz;
+  // --- Advanced missions only ---
+  /** Set (maybe empty) when the mission is built from parts with automatic hydrogens. */
+  parts?: string[];
+  /** Single atoms on offer; missing means every allowed element. */
+  looseElements?: string[];
+  /** Pieces join only by their –OH groups, releasing water (starch). */
+  condense?: boolean;
+  /** Written hints, mildest first. */
+  hints?: string[];
+  /** The groups of a sorting mission. */
+  bins?: { name: string; moleculeIds: string[] }[];
 }
 
 export interface ExplanationQuiz {
@@ -209,6 +245,8 @@ export interface SceneAtom {
   // missions and on legacy persisted scenes; consumers fall back to the
   // position-based partition when missing.
   side?: "reactants" | "products";
+  // Position number of an atom from a ready-made part (advanced missions).
+  tag?: string;
 }
 
 export interface SceneBond {
@@ -225,7 +263,7 @@ export interface SceneState {
 }
 
 export interface UndoCommand {
-  type: "add-atom" | "remove-atom" | "move-atom" | "add-bond" | "remove-bond" | "update-inventory";
+  type: "add-atom" | "remove-atom" | "move-atom" | "add-bond" | "remove-bond" | "update-inventory" | "set-scene";
   payload: unknown;
   inverse: unknown;
 }

@@ -41,3 +41,5 @@ to the element's atomic number (a neutral atom), neutrons to 0.
 | `generateAdaptiveHint` | `missionId`, `scene`, `hintsUsed`, `attempts` (outcomes) | `tier`, `action`, `text` |
 | `planBond` | `a`, `b` (atom ids), `scene` | `kind` (`create`, `upgrade`, `already-strongest`, `refused`), `bondType`, `explanation` |
 | `evaluateBadges` | `justCompleted`, `starsEarned`, `hintsUsed`, `matchedMoleculeId`, `progress` (`[missionId, stars]`), `alreadyEarned` | `badgeIds` |
+| `checkParts` (advanced missions; hydrogens are left out of the scene) | `missionId`, `scene` | `kind` (`correct`, `empty`, `separate`, `wrong-formula`, `wrong-hydrogens`, `isomer`), `pieces`, `yours`, `target` |
+| `misplaced` | `missionId`, `answers` (`[moleculeId, group number]`) | `moleculeIds` |

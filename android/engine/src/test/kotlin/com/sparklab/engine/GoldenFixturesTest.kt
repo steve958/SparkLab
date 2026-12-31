@@ -15,6 +15,8 @@ import com.sparklab.engine.game.calculateScore
 import com.sparklab.engine.game.evaluateBadges
 import com.sparklab.engine.game.generateAdaptiveHint
 import com.sparklab.engine.game.BondPlan
+import com.sparklab.engine.game.MissionValidator
+import com.sparklab.engine.game.PartsBuilder
 import com.sparklab.engine.game.planBond
 import com.sparklab.engine.model.SceneState
 import com.sparklab.engine.model.AgeBand
@@ -192,6 +194,22 @@ class GoldenFixturesTest(private val file: String, private val name: String, pri
             }
             obj("kind" to kind, "bondType" to enumJson(BondType.serializer(), type), "explanation" to explanation)
         }
+        "checkParts" -> {
+            val (atoms, bonds) = scene(i)
+            val target = content.moleculeById(content.missionById(i.str("missionId"))!!.allowedMolecules.single())!!
+            when (val r = PartsBuilder.check(SceneState(atoms, bonds), target)) {
+                PartsBuilder.Check.Correct -> obj("kind" to "correct")
+                PartsBuilder.Check.Empty -> obj("kind" to "empty")
+                PartsBuilder.Check.Isomer -> obj("kind" to "isomer")
+                is PartsBuilder.Check.Separate -> obj("kind" to "separate", "pieces" to r.pieces)
+                is PartsBuilder.Check.WrongFormula -> obj("kind" to "wrong-formula", "yours" to r.yours, "target" to r.target)
+                is PartsBuilder.Check.WrongHydrogens -> obj("kind" to "wrong-hydrogens", "yours" to r.yours, "target" to r.target)
+            }
+        }
+        "misplaced" -> {
+            val answers = i.getValue("answers").jsonArray.associate { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.int }
+            obj("moleculeIds" to MissionValidator.misplaced(content.missionById(i.str("missionId"))!!, answers).toList())
+        }
         else -> error("fixture uses unknown fn \"$fn\"")
     }
 
@@ -210,7 +228,7 @@ class GoldenFixturesTest(private val file: String, private val name: String, pri
         val atoms = s.getValue("atoms").jsonArray.map {
             val a = it.jsonArray
             val symbol = a[1].jsonPrimitive.content
-            val z = element(symbol).atomicNumber
+            val z = if (PartsBuilder.isGroup(symbol)) 0 else element(symbol).atomicNumber
             SceneAtom(
                 id = a[0].jsonPrimitive.content, elementId = symbol,
                 x = a[2].jsonPrimitive.float, y = a[3].jsonPrimitive.float,
