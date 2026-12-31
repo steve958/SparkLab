@@ -1,5 +1,6 @@
 package com.sparklab.engine.chem
 
+import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.Molecule
 import kotlin.math.cos
 import kotlin.math.sin
@@ -83,12 +84,23 @@ object Molecule3D {
      */
     fun jmolColor(symbol: String): Long? = JMOL[symbol]
 
-    /** Van der Waals radius in Å as 3Dmol uses it (sphere scale 0.3 × this); 1.7 when unknown. */
+    /** Van der Waals radius in Å as 3Dmol uses it (sphere scale 0.22 × this); 1.7 when unknown. */
     fun vdwRadius(symbol: String): Double = VDW[symbol] ?: 1.7
 
-    /** Web style: `sphere: { scale: 0.3 }`, `stick: { radius: 0.15 }`. */
-    const val SPHERE_SCALE = 0.3
+    /** Web style: `sphere: { scale: 0.22 }`, `stick: { radius: 0.15 }`. */
+    const val SPHERE_SCALE = 0.22
     const val STICK_RADIUS = 0.15
+
+    /** One stick of a bond: its distance from the line between the atoms, and its radius (Å). */
+    data class Stick(val offset: Double, val radius: Double)
+
+    /** A single bond is one stick, a double two and a triple three. Ionic bonds have none: they are drawn dashed. */
+    fun sticks(type: BondType): List<Stick> = when (type) {
+        BondType.IONIC -> emptyList()
+        BondType.COVALENT_SINGLE -> listOf(Stick(0.0, STICK_RADIUS))
+        BondType.COVALENT_DOUBLE -> listOf(Stick(-0.16, 0.09), Stick(0.16, 0.09))
+        BondType.COVALENT_TRIPLE -> listOf(Stick(-0.22, 0.07), Stick(0.0, 0.07), Stick(0.22, 0.07))
+    }
 
     private val JMOL = mapOf(
         "H" to 0xFFFFFFFFL, "He" to 0xFFD9FFFFL, "Li" to 0xFFCC80FFL, "Be" to 0xFFC2FF00L, "B" to 0xFFFFB5B5L,

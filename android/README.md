@@ -93,7 +93,7 @@ See [`RELEASE.md`](RELEASE.md): the owner decisions that block the first upload,
 - The Lab Hub leaves out the web's `/cms` tile; content authoring stays on the web.
 - The sandbox also has the element-info button (the web sandbox has no bottom bar apart from Save).
 - The canvas zoom range is 0.4–4× (web 0.5–3×), so the Bohr view has more room.
-- The 3D viewer is drawn on a Compose Canvas instead of 3Dmol. It uses the same coordinates, Jmol colours, 0.3 × van der Waals spheres and 0.15 Å sticks, and draws sticks from the bond graph (3Dmol guesses bonds from distances; with the presets the result is the same). Bonds are single sticks, as on the web.
+- The 3D viewer is drawn on a Compose Canvas instead of 3Dmol. It uses the same coordinates, Jmol colours, 0.22 × van der Waals spheres and 0.15 Å sticks, and draws sticks from the bond graph. Both apps draw one, two or three sticks for single, double and triple bonds, and a dashed purple line for ionic ones.
 - Confetti and other motion follow SparkLab's own Reduced Motion setting. The web follows that setting and the operating system's `prefers-reduced-motion`.
 - There is no hover sound (`uiHover`): touch screens have no hover.
 

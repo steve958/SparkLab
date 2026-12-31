@@ -41,7 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,6 +59,7 @@ import com.sparklab.core.ui.R
 import com.sparklab.core.ui.theme.LocalReducedMotion
 import com.sparklab.core.ui.theme.tokenColor
 import com.sparklab.engine.chem.Molecule3D
+import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.Molecule
 import kotlin.math.max
@@ -69,8 +70,9 @@ import kotlin.math.min
  * and components/Molecule3DCanvas.tsx. The web renders with 3Dmol;
  * Android draws the same ball-and-stick picture on a Canvas from the same
  * preset coordinates ([Molecule3D]): 3Dmol's Jmol colours, spheres at
- * 0.3 × van der Waals radius, 0.15 Å sticks, a slow spin about the
- * vertical axis (off with reduced motion), and drag to rotate.
+ * 0.22 × van der Waals radius, one stick per shared electron pair (a
+ * dashed line for ionic bonds), a slow spin about the vertical axis (off
+ * with reduced motion), and drag to rotate.
  *
  * Several unique targets get a row of tabs, as on the web. Molecule names
  * are the content's English display names, as on the web.
@@ -184,16 +186,33 @@ fun MoleculeBallAndStick(molecule: Molecule, elementFor: (String) -> Element?, m
             val a = screen(e.from)
             val b = screen(e.to)
             val mid = a + (b - a) * 0.5f
-            val width = 2f * Molecule3D.STICK_RADIUS.toFloat() * scale * perspective((rotated[e.from].z + rotated[e.to].z) / 2)
+            val angstrom = scale * perspective((rotated[e.from].z + rotated[e.to].z) / 2)
             val depth = min(rotated[e.from].z, rotated[e.to].z) - 0.01
-            items += Item(depth) {
-                // A shaded cylinder: dark rim, slightly darkened body, light centre streak (3Dmol's lighting
-                // also greys white H sticks, which would otherwise vanish on the white background).
-                for ((from, p0, p1) in listOf(Triple(e.from, a, mid), Triple(e.to, mid, b))) {
-                    val col = colors[from]
-                    drawLine(lerp(col, Color.Black, 0.45f), p0, p1, strokeWidth = width + 2f, cap = StrokeCap.Round)
-                    drawLine(lerp(col, Color.Black, 0.18f), p0, p1, strokeWidth = width, cap = StrokeCap.Round)
-                    drawLine(lerp(col, Color.White, 0.45f), p0, p1, strokeWidth = width * 0.3f, cap = StrokeCap.Round)
+            if (e.type == BondType.IONIC) {
+                items += Item(depth) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(0.2f * angstrom, 0.13f * angstrom))
+                    drawLine(IONIC_COLOR, a, b, strokeWidth = 0.14f * angstrom, pathEffect = dash)
+                }
+                continue
+            }
+            // Across the bond on screen, so the sticks of a double or triple bond stay apart from every angle.
+            val length = (b - a).getDistance().coerceAtLeast(0.01f)
+            val across = Offset(-(b - a).y / length, (b - a).x / length)
+            for (stick in Molecule3D.sticks(e.type)) {
+                val shift = across * (stick.offset.toFloat() * angstrom)
+                val half = across * (stick.radius.toFloat() * angstrom)
+                items += Item(depth) {
+                    for ((from, p0, p1) in listOf(Triple(e.from, a, mid), Triple(e.to, mid, b))) {
+                        // One smoothly shaded cylinder. No bright streak: on white hydrogen over the white
+                        // background it split the stick into two lines that looked like a double bond.
+                        val edge = lerp(colors[from], Color.Black, 0.45f)
+                        val body = lerp(colors[from], Color.Black, 0.12f)
+                        val shade = Brush.linearGradient(
+                            0f to edge, 0.35f to body, 0.6f to body, 1f to edge,
+                            start = p0 + shift - half, end = p0 + shift + half,
+                        )
+                        drawLine(shade, p0 + shift, p1 + shift, strokeWidth = 2f * half.getDistance())
+                    }
                 }
             }
         }
@@ -221,6 +240,9 @@ fun MoleculeBallAndStick(molecule: Molecule, elementFor: (String) -> Element?, m
 private const val SPIN_RAD_PER_SEC = 0.5f
 
 private const val DRAG_RAD_PER_PX = 0.01f
+
+/** The ionic bond colour of the 2D canvas (SceneRenderer). */
+private val IONIC_COLOR = Color(0xFF7C3AED)
 
 /** Camera distance in Å for the mild perspective. */
 private const val PERSPECTIVE = 12.0

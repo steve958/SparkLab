@@ -2,6 +2,7 @@ package com.sparklab.engine
 
 import com.sparklab.engine.chem.Molecule3D
 import com.sparklab.engine.content.ContentParser
+import com.sparklab.engine.model.BondType
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -53,6 +54,18 @@ class Molecule3DTest {
                 val d = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z))
                 assertTrue(d in 0.7..2.5, "${m.moleculeId} edge ${e.from}-${e.to} is $d Å")
             }
+        }
+    }
+
+    @Test fun `a bond has one stick per shared pair, and ionic bonds have none`() {
+        fun sticksOf(id: String) = content.moleculeById(id)!!.allowedBondGraph.edges.map { Molecule3D.sticks(it.type).size }
+        assertEquals(listOf(1, 1), sticksOf("water"))
+        assertEquals(listOf(2, 2), sticksOf("carbon_dioxide"))
+        assertEquals(listOf(3), sticksOf("nitrogen_gas"))
+        assertEquals(listOf(0), sticksOf("sodium_chloride"))
+        // Neighbouring sticks must leave a visible gap, or a double bond reads as a single one.
+        for (type in BondType.entries) {
+            Molecule3D.sticks(type).zipWithNext { a, b -> assertTrue(b.offset - a.offset > a.radius + b.radius + 0.05, "$type") }
         }
     }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/displaySettings";
-import type { Molecule, Element } from "@/types";
+import type { BondType, Molecule, Element } from "@/types";
 
 interface Molecule3DCanvasProps {
   molecule: Molecule;
@@ -94,6 +94,13 @@ const PRESET_COORDS: Record<string, [number, number, number][]> = {
   ],
 };
 
+const BOND_ORDER: Record<BondType, number> = {
+  ionic: 1,
+  "covalent-single": 1,
+  "covalent-double": 2,
+  "covalent-triple": 3,
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Viewer3D = any;
 
@@ -128,30 +135,62 @@ export default function Molecule3DCanvas({
       viewer = createViewer(container, { backgroundColor: "white" });
       if (!viewer || destroyed) return;
 
-      // Build XYZ format string
       const coords = PRESET_COORDS[molecule.moleculeId];
-      const lines: string[] = [];
-      lines.push(String(molecule.allowedBondGraph.nodes.length));
-      lines.push(molecule.displayName);
+      const { nodes, edges } = molecule.allowedBondGraph;
+      const positions = nodes.map((_, i) => {
+        const [x, y, z] = coords?.[i] ?? [i * 1.8, 0, 0];
+        return { x, y, z };
+      });
 
-      for (let i = 0; i < molecule.allowedBondGraph.nodes.length; i++) {
-        const node = molecule.allowedBondGraph.nodes[i];
-        const c = coords?.[i] || [i * 1.8, 0, 0];
-        lines.push(
-          `${node.elementId}  ${c[0].toFixed(3)}  ${c[1].toFixed(3)}  ${c[2].toFixed(3)}`
-        );
+      // Bonds come from the bond graph, so O₂ shows two sticks and N₂
+      // three. (Loading as XYZ made 3Dmol guess bonds from distances and
+      // draw every one as a single stick.)
+      const covalent = edges.filter((e) => e.type !== "ionic");
+      viewer.addModel().addAtoms(
+        nodes.map((node, i) => {
+          const own = covalent.filter((e) => e.from === i || e.to === i);
+          return {
+            elem: node.elementId,
+            serial: i,
+            ...positions[i],
+            bonds: own.map((e) => (e.from === i ? e.to : e.from)),
+            bondOrder: own.map((e) => BOND_ORDER[e.type]),
+          };
+        })
+      );
+
+      // Ball-and-stick with element colors; balls small enough to show the bonds
+      viewer.setStyle({}, { stick: { radius: 0.15 }, sphere: { scale: 0.22 } });
+
+      // Ionic bonds share no electrons: dashed purple, as on the 2D canvas.
+      for (const e of edges) {
+        if (e.type !== "ionic") continue;
+        viewer.addCylinder({
+          start: positions[e.from],
+          end: positions[e.to],
+          radius: 0.07,
+          color: "#7c3aed",
+          dashed: true,
+          dashLength: 0.18,
+          gapLength: 0.12,
+        });
       }
 
-      const xyzData = lines.join("\n");
-      viewer.addModel(xyzData, "xyz");
-
-      // Ball-and-stick style with element colors
-      viewer.setStyle({}, { stick: { radius: 0.15 }, sphere: { scale: 0.3 } });
+      // In a straight molecule 3Dmol stacks the sticks of a double bond along
+      // the line of sight, where the spin never shows them. Tip those upright
+      // (O₂, CO₂); triple bonds already lie the right way.
+      const tipped =
+        positions.every((p) => p.y === 0 && p.z === 0) &&
+        edges.some((e) => e.type === "covalent-double");
+      if (tipped) viewer.rotate(90, "x");
+      // The spin turns about the model's own axes; this one is vertical on screen.
+      const spinAxis = tipped ? "z" : "y";
 
       viewer.zoomTo();
+      viewer.zoom(1.8); // zoomTo leaves small molecules tiny
       viewer.render();
 
-      // Default y-axis spin so the player sees the 3D shape
+      // Default spin about the vertical axis so the player sees the 3D shape
       // without having to click-drag to rotate it. Skipped for
       // reduced-motion users — they get the same static
       // ball-and-stick render desktop chemistry textbooks use.
@@ -163,11 +202,11 @@ export default function Molecule3DCanvas({
       const reduceMotion = prefersReducedMotion();
       if (!reduceMotion && typeof viewer.spin === "function") {
         try {
-          viewer.spin("y", 0.5);
+          viewer.spin(spinAxis, 0.5);
         } catch {
           // Older 3dmol versions might not support the speed arg.
           try {
-            viewer.spin("y");
+            viewer.spin(spinAxis);
           } catch {
             // No spin available — fall back to the static render.
           }

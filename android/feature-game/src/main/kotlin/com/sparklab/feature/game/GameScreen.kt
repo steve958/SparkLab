@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
@@ -468,8 +469,10 @@ private fun BottomBar(
 /** Explanation quiz for the 3rd star (web ExplanationQuizModal). Quiz text is English, as on the web. */
 @Composable
 private fun QuizDialog(pending: PendingQuiz, onAnswer: (Boolean) -> Unit) {
-    var selected by remember(pending) { mutableStateOf<Int?>(null) }
     val quiz = pending.quiz
+    var selected by rememberSaveable(quiz) { mutableStateOf<Int?>(null) }
+    // The content lists the correct answer first, so show the options in a random order (kept on rotation).
+    val order = rememberSaveable(quiz) { quiz.options.indices.shuffled() }
     AlertDialog(
         onDismissRequest = {},
         title = {
@@ -480,7 +483,8 @@ private fun QuizDialog(pending: PendingQuiz, onAnswer: (Boolean) -> Unit) {
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                quiz.options.forEachIndexed { i, option ->
+                order.forEach { i ->
+                    val option = quiz.options[i]
                     val answered = selected != null
                     val border = when {
                         !answered -> MaterialTheme.colorScheme.outline

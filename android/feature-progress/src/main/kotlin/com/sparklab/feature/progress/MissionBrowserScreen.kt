@@ -318,6 +318,8 @@ private fun MasteryCheckDialog(
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     var correctSoFar by rememberSaveable { mutableIntStateOf(0) }
     val q = questions.getOrNull(index) ?: return
+    // A new random order for each question; `selected` stays an index into q.options.
+    val order = rememberSaveable(index) { q.options.indices.shuffled() }
     val isLast = index == questions.lastIndex
     val phaseLabel = stringResource(if (phase == MasteryPhase.PRE) R.string.mastery_phase_pre else R.string.mastery_phase_post)
 
@@ -341,7 +343,8 @@ private fun MasteryCheckDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                q.options.forEachIndexed { i, option ->
+                order.forEach { i ->
+                    val option = q.options[i]
                     val answered = selected != null
                     val border = when {
                         !answered -> MaterialTheme.colorScheme.outline

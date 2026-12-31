@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
+import { shuffledIndices } from "@/lib/shuffle";
 import type { MasteryQuestion } from "@/types";
 
 interface MasteryCheckModalProps {
@@ -31,6 +32,10 @@ export default function MasteryCheckModal({
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [correctSoFar, setCorrectSoFar] = useState(0);
+  // Option order per question, fixed while the check is open.
+  const [orders] = useState(() =>
+    questions.map((question) => shuffledIndices(question.options.length))
+  );
 
   const q = questions[index];
   const answered = selected !== null;
@@ -100,7 +105,8 @@ export default function MasteryCheckModal({
         </h2>
 
         <ul className="mt-4 space-y-2">
-          {q.options.map((option, optionIndex) => {
+          {orders[index].map((optionIndex) => {
+            const option = q.options[optionIndex];
             const isSelectedOption = selected === optionIndex;
             const isCorrectOption = optionIndex === q.correctIndex;
             let optionClass =

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
+import { shuffledIndices } from "@/lib/shuffle";
 import type { ExplanationQuiz } from "@/types";
 
 interface ExplanationQuizModalProps {
@@ -18,6 +19,8 @@ export default function ExplanationQuizModal({
 }: ExplanationQuizModalProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<number | null>(null);
+  // One order per showing; `selected` stays an index into quiz.options.
+  const [order] = useState(() => shuffledIndices(quiz.options.length));
   const answered = selected !== null;
   const isCorrect = selected === quiz.correctIndex;
 
@@ -40,7 +43,8 @@ export default function ExplanationQuizModal({
         </h2>
 
         <ul className="mt-4 space-y-2">
-          {quiz.options.map((option, index) => {
+          {order.map((index) => {
+            const option = quiz.options[index];
             const isSelectedOption = selected === index;
             const isCorrectOption = index === quiz.correctIndex;
             let optionClass =
