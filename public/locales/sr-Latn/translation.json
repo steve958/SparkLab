@@ -384,7 +384,11 @@
       },
       "advanced": {
         "name": "Napredno: molekuli života",
-        "description": "Molekuli na nivou fakulteta: aminokiseline, kofein i drugi. Uzrast od 15 godina."
+        "description": "Molekuli iz svakodnevnog života, na nivou fakulteta. Uzrast od 15 godina."
+      },
+      "amino": {
+        "name": "Napredno: aminokiseline",
+        "description": "Napravi svih 20 aminokiselina, pa izdvoj esencijalne. Uzrast od 15 godina."
       }
     },
     "missions": {
@@ -767,7 +771,7 @@
       },
       "a02_glycine": {
         "title": "Napravi glicin",
-        "brief": "Glicin je najmanja aminokiselina. Napravi amino grupu (NH₂) i karboksilnu grupu (COOH) na istom ugljeniku.",
+        "brief": "Glicin je najmanja aminokiselina. Napravi amino grupu (NH₂) i karboksilnu grupu (COOH) na istom ugljeniku. Vodonici se dodaju sami.",
         "hints": [
           "Potrebna su ti dva ugljenika, jedan azot i dva kiseonika.",
           "Jedan ugljenik nosi azot. Drugi nosi oba kiseonika.",
@@ -813,6 +817,333 @@
             "2",
             "3",
             "1"
+          ]
+        }
+      },
+      "aa_serine": {
+        "title": "Napravi serin",
+        "brief": "Serin nosi mali alkohol: bočni niz mu je jedan ugljenik sa –OH grupom.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik i 1 kiseonik.",
+          "Bočni niz je –CH₂–OH."
+        ],
+        "quiz": {
+          "question": "Kakva grupa je u bočnom nizu serina?",
+          "options": [
+            "Alkoholna grupa",
+            "Kisela grupa",
+            "Prsten"
+          ]
+        }
+      },
+      "aa_cysteine": {
+        "title": "Napravi cistein",
+        "brief": "Cistein liči na serin, ali u bočnom nizu umesto kiseonika ima sumpor.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik i 1 sumpor.",
+          "Bočni niz je –CH₂–SH."
+        ],
+        "quiz": {
+          "question": "Šta može da nastane kada se sretnu dva cisteina?",
+          "options": [
+            "Veza između njihovih sumpora",
+            "Prsten od ugljenika",
+            "Veza između njihovih kiseonika"
+          ]
+        }
+      },
+      "aa_valine": {
+        "title": "Napravi valin",
+        "brief": "Valin ima mali razgranat bočni niz: tri ugljenika u obliku slova V.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 3 ugljenika.",
+          "Bočni niz je –CH(CH₃)₂."
+        ],
+        "quiz": {
+          "question": "Zašto bočni niz valina izbegava vodu?",
+          "options": [
+            "Sastoji se samo od ugljenika i vodonika",
+            "Naelektrisan je",
+            "Sadrži kiselu grupu"
+          ]
+        }
+      },
+      "aa_leucine": {
+        "title": "Napravi leucin",
+        "brief": "Leucin je valin sa još jednim ugljenikom između osnove i račve.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 4 ugljenika.",
+          "Bočni niz je –CH₂–CH(CH₃)₂."
+        ],
+        "quiz": {
+          "question": "Koliko ugljenika ima u bočnom nizu leucina?",
+          "options": [
+            "4",
+            "3",
+            "2"
+          ]
+        }
+      },
+      "aa_isoleucine": {
+        "title": "Napravi izoleucin",
+        "brief": "Izoleucin ima istu formulu kao leucin, ali je grana odmah do osnove.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 4 ugljenika.",
+          "Bočni niz je –CH(CH₃)–CH₂–CH₃."
+        ],
+        "quiz": {
+          "question": "Šta je zajedničko leucinu i izoleucinu?",
+          "options": [
+            "Ista formula",
+            "Ista struktura",
+            "Prsten"
+          ]
+        }
+      },
+      "aa_threonine": {
+        "title": "Napravi treonin",
+        "brief": "Treonin je serin sa dodatnom metil grupom na ugljeniku bočnog niza.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 2 ugljenika i 1 kiseonik.",
+          "Bočni niz je –CH(OH)–CH₃."
+        ],
+        "quiz": {
+          "question": "Šta treonin i serin imaju zajedničko u bočnom nizu?",
+          "options": [
+            "Alkoholnu grupu",
+            "Atom sumpora",
+            "Prsten"
+          ]
+        }
+      },
+      "aa_aspartic_acid": {
+        "title": "Napravi asparaginsku kiselinu",
+        "brief": "Asparaginska kiselina ima još jednu kiselu grupu (COOH), jedan ugljenik dalje od osnove.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 2 ugljenika i 2 kiseonika.",
+          "Bočni niz je –CH₂–COOH."
+        ],
+        "quiz": {
+          "question": "Kakvo naelektrisanje ovaj bočni niz obično ima u telu?",
+          "options": [
+            "Negativno",
+            "Pozitivno",
+            "Nikakvo"
+          ]
+        }
+      },
+      "aa_glutamic_acid": {
+        "title": "Napravi glutaminsku kiselinu",
+        "brief": "Glutaminska kiselina je asparaginska kiselina sa bočnim nizom dužim za jedan ugljenik.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 3 ugljenika i 2 kiseonika.",
+          "Bočni niz je –CH₂–CH₂–COOH."
+        ],
+        "quiz": {
+          "question": "Po čemu se glutaminska kiselina razlikuje od asparaginske?",
+          "options": [
+            "Duža je za jedan ugljenik",
+            "Ima dodatni azot",
+            "Ima prsten"
+          ]
+        }
+      },
+      "aa_asparagine": {
+        "title": "Napravi asparagin",
+        "brief": "Asparagin je asparaginska kiselina kojoj je –OH u bočnom nizu zamenjeno sa –NH₂.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 2 ugljenika, 1 kiseonik i 1 azot.",
+          "Bočni niz je –CH₂–CO–NH₂."
+        ],
+        "quiz": {
+          "question": "Kojom grupom se završava bočni niz asparagina?",
+          "options": [
+            "Amidom: C=O sa NH₂",
+            "Kiselinom: COOH",
+            "Alkoholom: OH"
+          ]
+        }
+      },
+      "aa_glutamine": {
+        "title": "Napravi glutamin",
+        "brief": "Glutamin je asparagin sa bočnim nizom dužim za jedan ugljenik.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 3 ugljenika, 1 kiseonik i 1 azot.",
+          "Bočni niz je –CH₂–CH₂–CO–NH₂."
+        ],
+        "quiz": {
+          "question": "Ako NH₂ u bočnom nizu glutamina zameniš sa OH, šta dobijaš?",
+          "options": [
+            "Glutaminsku kiselinu",
+            "Asparaginsku kiselinu",
+            "Glicin"
+          ]
+        }
+      },
+      "aa_lysine": {
+        "title": "Napravi lizin",
+        "brief": "Lizin ima dug, ravan bočni niz: četiri ugljenika sa amino grupom na kraju.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 4 ugljenika i 1 azot.",
+          "Bočni niz je –CH₂–CH₂–CH₂–CH₂–NH₂."
+        ],
+        "quiz": {
+          "question": "Zašto je bočni niz lizina obično pozitivan?",
+          "options": [
+            "Njegova amino grupa prima H⁺",
+            "Gubi svoje vodonike",
+            "Sadrži kiselu grupu"
+          ]
+        }
+      },
+      "aa_methionine": {
+        "title": "Napravi metionin",
+        "brief": "Metionin krije sumpor unutar bočnog niza: dva ugljenika, sumpor, pa još jedan ugljenik.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 3 ugljenika i 1 sumpor.",
+          "Bočni niz je –CH₂–CH₂–S–CH₃."
+        ],
+        "quiz": {
+          "question": "Šta je posebno kod metionina kada ćelija pravi protein?",
+          "options": [
+            "Dolazi prvi",
+            "Dolazi poslednji",
+            "Nikad se ne koristi"
+          ]
+        }
+      },
+      "aa_arginine": {
+        "title": "Napravi arginin",
+        "brief": "Arginin ima najviše azota: tri ugljenika, pa azot, pa ugljenik koji drži još dva azota.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 4 ugljenika i 3 azota, sa jednom dvostrukom vezom C=N.",
+          "Bočni niz je –CH₂–CH₂–CH₂–N=C(NH₂)₂."
+        ],
+        "quiz": {
+          "question": "Koliko azota ima arginin, računajući i osnovu?",
+          "options": [
+            "4",
+            "3",
+            "2"
+          ]
+        }
+      },
+      "aa_proline": {
+        "title": "Napravi prolin",
+        "brief": "Prolin je izuzetak: njegov bočni niz od tri ugljenika savija se nazad i spaja sa sopstvenim azotom, pa nastaje prsten.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 3 ugljenika, zatvorena u prsten sa azotom.",
+          "Bočni niz je –CH₂–CH₂–CH₂–, nazad do N."
+        ],
+        "quiz": {
+          "question": "Po čemu je prolin neobičan?",
+          "options": [
+            "Bočni niz mu je spojen sa sopstvenim azotom",
+            "Nema kiselu grupu",
+            "Nema azot"
+          ]
+        }
+      },
+      "aa_phenylalanine": {
+        "title": "Napravi fenilalanin",
+        "brief": "Fenilalanin je alanin sa benzenovim prstenom na bočnom nizu.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik i 1 benzenov prsten.",
+          "Bočni niz je –CH₂–benzenov prsten."
+        ],
+        "quiz": {
+          "question": "Kako se zove prsten u fenilalaninu?",
+          "options": [
+            "Benzenov prsten",
+            "Imidazolov prsten",
+            "Šećerni prsten"
+          ]
+        }
+      },
+      "aa_tyrosine": {
+        "title": "Napravi tirozin",
+        "brief": "Tirozin je fenilalanin sa –OH grupom na drugoj strani prstena, tačno naspram niza.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik, 1 benzenov prsten i 1 kiseonik.",
+          "Bočni niz je –CH₂–benzenov prsten–OH, sa OH naspram niza."
+        ],
+        "quiz": {
+          "question": "Od koje aminokiseline telo pravi tirozin?",
+          "options": [
+            "Od fenilalanina",
+            "Od glicina",
+            "Od lizina"
+          ]
+        }
+      },
+      "aa_histidine": {
+        "title": "Napravi histidin",
+        "brief": "Histidin nosi petočlani prsten sa dva azota. Spoji ga preko ugljenika koji pored sebe ima samo jedan azot.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik i 1 imidazolov prsten.",
+          "Bočni niz je –CH₂–imidazolov prsten, spojen preko ugljenika koji nije između azota."
+        ],
+        "quiz": {
+          "question": "Koji elementi čine sam prsten u histidinu?",
+          "options": [
+            "Ugljenik i azot",
+            "Ugljenik i kiseonik",
+            "Samo ugljenik"
+          ]
+        }
+      },
+      "aa_tryptophan": {
+        "title": "Napravi triptofan",
+        "brief": "Triptofan je najveći: dvostruki prsten spojen preko manjeg prstena, na ugljeniku koji nije pored azota.",
+        "hints": [
+          "Počni od osnove. Bočni niz visi na ugljeniku između NH₂ i COOH.",
+          "Za bočni niz treba: 1 ugljenik i 1 dvostruki indolov prsten.",
+          "Bočni niz je –CH₂–indolov prsten, spojen preko manjeg prstena."
+        ],
+        "quiz": {
+          "question": "Kako se zove dvostruki prsten triptofana?",
+          "options": [
+            "Indol",
+            "Purin",
+            "Benzen"
+          ]
+        }
+      },
+      "aa_sort": {
+        "title": "Esencijalna ili ne?",
+        "brief": "Telo ume da napravi 11 od 20 aminokiselina. Preostalih 9 mora da stigne hranom: to su esencijalne. Razvrstaj svih 20.",
+        "hints": [
+          "Sve tri razgranate su esencijalne: valin, leucin i izoleucin.",
+          "Aminokiseline koje u nazivu imaju reč „kiselina“ su neesencijalne, kao i dva amida koja od njih nastaju.",
+          "Tih devet su: histidin, izoleucin, leucin, lizin, metionin, fenilalanin, treonin, triptofan i valin."
+        ],
+        "bins": [
+          "Esencijalne",
+          "Neesencijalne"
+        ],
+        "quiz": {
+          "question": "Kada je aminokiselina esencijalna?",
+          "options": [
+            "Kada telo ne može da je napravi dovoljno",
+            "Kada je najčešća u proteinima",
+            "Kada je najveća"
           ]
         }
       }
@@ -1011,7 +1342,25 @@
       "ethanol": "Etanol",
       "glycine": "Glicin",
       "alanine": "Alanin",
-      "caffeine": "Kofein"
+      "caffeine": "Kofein",
+      "serine": "Serin",
+      "cysteine": "Cistein",
+      "valine": "Valin",
+      "leucine": "Leucin",
+      "isoleucine": "Izoleucin",
+      "threonine": "Treonin",
+      "aspartic_acid": "Asparaginska kiselina",
+      "glutamic_acid": "Glutaminska kiselina",
+      "asparagine": "Asparagin",
+      "glutamine": "Glutamin",
+      "lysine": "Lizin",
+      "methionine": "Metionin",
+      "arginine": "Arginin",
+      "proline": "Prolin",
+      "phenylalanine": "Fenilalanin",
+      "tyrosine": "Tirozin",
+      "histidine": "Histidin",
+      "tryptophan": "Triptofan"
     },
     "badges": {
       "first_steps": {
@@ -1105,7 +1454,26 @@
       "ethanol": "Etanol je alkohol: lanac od dva ugljenika koji se završava –OH grupom. Koristi se u gelu za dezinfekciju ruku i kao gorivo. Ako kiseonik staviš između dva ugljenika, isti atomi daju dimetil-etar, koji je gas.",
       "glycine": "Glicin je najmanja aminokiselina. Na jednom kraju ima amino grupu (NH₂), a na drugom karboksilnu grupu (COOH). Bočni niz mu je samo jedan vodonik. Telo ume da ga napravi, pa je neesencijalan.",
       "alanine": "Alanin je glicin sa metil grupom (CH₃) kao bočnim nizom. Sve aminokiseline imaju istu osnovu, a bočni niz ih razlikuje. Telo ume da napravi alanin, pa je neesencijalan.",
-      "caffeine": "Kofein čine dva spojena prstena sa tri metil grupe. Liči na adenozin, signal zbog kog ti se spava, i blokira njegove receptore u mozgu, pa se osećaš budnije."
+      "caffeine": "Kofein čine dva spojena prstena sa tri metil grupe. Liči na adenozin, signal zbog kog ti se spava, i blokira njegove receptore u mozgu, pa se osećaš budnije.",
+      "serine": "Serin je alanin sa –OH grupom. Mnogi enzimi rade baš pomoću te –OH grupe. Telo ume da ga napravi, pa je neesencijalan.",
+      "cysteine": "Cistein ima –SH grupu. Dva cisteina mogu da se povežu preko sumpora, a te veze pomažu da kosa zadrži oblik. Telo ume da ga napravi, pa je neesencijalan.",
+      "valine": "Valin je jedna od tri aminokiseline razgranatog niza, koje mišići koriste kao gorivo. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "leucine": "Leucin je najčešća aminokiselina u tvojim proteinima. Mišićima daje i signal da grade nove proteine. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "isoleucine": "Izoleucin i leucin su izomeri: isti atomi, drugačije spojeni. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "threonine": "Treonin je poslednja otkrivena od 20 standardnih aminokiselina, tridesetih godina 20. veka. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "aspartic_acid": "U telu druga kisela grupa obično otpušta H⁺, pa je bočni niz negativan. Telo ume da je napravi, pa je neesencijalna.",
+      "glutamic_acid": "Njena so, glutamat, daje hrani pun ukus koji se zove umami. Telo ume da je napravi, pa je neesencijalna.",
+      "asparagine": "Asparagin je prva otkrivena aminokiselina: pronađen je 1806. godine u soku špargle. Telo ume da ga napravi, pa je neesencijalan.",
+      "glutamine": "Glutamin je najčešća slobodna aminokiselina u krvi. Telo ume da ga napravi, pa je neesencijalan.",
+      "lysine": "Krajnja grupa lizina obično prima H⁺, pa je bočni niz pozitivan. Pasulj je bogat lizinom, a pšenica ga ima malo. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "methionine": "Kada ćelija pravi protein, počinje od metionina. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "arginine": "Arginin se završava gvanidinskom grupom i skoro uvek je pozitivan. Zdravi odrasli umeju da ga naprave, ali deci u razvoju treba i iz hrane. Zato se računa kao neesencijalan.",
+      "proline": "Prsten čini prolin krutim, pa pravi pregibe u proteinima. Kolagen u koži ga ima mnogo. Telo ume da ga napravi, pa je neesencijalan.",
+      "phenylalanine": "Telo pretvara fenilalanin u tirozin. Ima ga i u zaslađivaču aspartamu. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "tyrosine": "Telo pravi tirozin od fenilalanina, a od njega adrenalin i kožni pigment melanin. Telo ume da ga napravi, pa je neesencijalan.",
+      "histidine": "Prsten histidina lako prima i otpušta H⁺, pa je koristan u enzimima. Telo od njega pravi i histamin. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "tryptophan": "Telo od triptofana pravi serotonin, koji utiče na raspoloženje, i melatonin, koji pomaže da zaspiš. Moraš da ga unosiš hranom, pa je esencijalan.",
+      "aa_sort": "Za zdrave odrasle esencijalno je devet aminokiselina: histidin, izoleucin, leucin, lizin, metionin, fenilalanin, treonin, triptofan i valin. Jaja, meso, mlečni proizvodi i soja sadrže svih devet, kao i obroci u kojima se kombinuju žitarice i pasulj."
     },
     "messages": {
       "bond_none": "{0} i {1} ne grade vezu u ovoj lekciji.",
@@ -1147,7 +1515,11 @@
     },
     "parts": {
       "uracil_ring": "Prsten",
-      "n_c_n_bridge": "Most N–C=N"
+      "n_c_n_bridge": "Most N–C=N",
+      "amino_backbone": "Osnova",
+      "benzene_ring": "Benzenov prsten",
+      "imidazole_ring": "Imidazolov prsten",
+      "indole_ring": "Indolov prsten"
     }
   }
 }

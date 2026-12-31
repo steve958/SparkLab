@@ -33,7 +33,7 @@ class RealContentPlayabilityTest {
     }
 
     /** The canvas missions; AdvancedContentTest plays the ones built from parts. */
-    private val missions by lazy { content.missions.filter { it.parts == null } }
+    private val missions by lazy { content.missions.filter { it.parts == null && it.bins.isEmpty() } }
 
     // --- Ported from app/tests/unit/content.test.ts ---------------------
 

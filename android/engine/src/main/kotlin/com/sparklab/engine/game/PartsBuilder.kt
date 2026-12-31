@@ -103,7 +103,7 @@ object PartsBuilder {
                 val need = heavyAtoms(target.allowedBondGraph).groupingBy { target.allowedBondGraph.nodes[it].elementId }.eachCount()
                 if (have == need) Check.WrongHydrogens(yours, wanted) else Check.WrongFormula(yours, wanted)
             }
-            matches(skeleton(scene), skeleton(target.allowedBondGraph)) -> Check.Correct
+            forms(target).any { matches(skeleton(scene), it) } -> Check.Correct
             else -> Check.Isomer
         }
     }
@@ -142,6 +142,43 @@ object PartsBuilder {
         return Skeleton(heavy.mapIndexed { i, n -> graph.nodes[n].elementId + hydrogens[i] }, links)
     }
 
+    /** The target as authored, and its other correct drawings. */
+    private fun forms(target: Molecule): List<Skeleton> {
+        val main = skeleton(target.allowedBondGraph)
+        return listOf(main) + target.alternateBonds.map { changes ->
+            val links = main.links.map { HashMap(it) }
+            for ((a, b, order) in changes) { links[a][b] = order; links[b][a] = order }
+            val elements = heavyAtoms(target.allowedBondGraph).map { target.allowedBondGraph.nodes[it].elementId }
+            Skeleton(elements.mapIndexed { i, e -> e + (valence(e) - links[i].values.sum()) }, links)
+        }
+    }
+
+    /**
+     * In a benzene ring the double bonds can be drawn in either of two ways
+     * and mean the same, so all six bonds count as one kind.
+     */
+    private fun withBenzeneRings(s: Skeleton): Skeleton {
+        val links = s.links.map { HashMap(it) }
+        fun walk(path: List<Int>) {
+            val last = path.last()
+            val wanted = if (path.size % 2 == 1) 1 else 2
+            if (path.size == 6) {
+                if (s.links[last][path[0]] == wanted) for (i in path.indices) {
+                    val a = path[i]
+                    val b = path[(i + 1) % 6]
+                    links[a][b] = BENZENE
+                    links[b][a] = BENZENE
+                }
+                return
+            }
+            for ((next, order) in s.links[last]) if (order == wanted && next !in path) walk(path + next)
+        }
+        for (i in s.labels.indices) walk(listOf(i))
+        return Skeleton(s.labels, links)
+    }
+
+    private const val BENZENE = 9
+
     fun heavyAtoms(graph: BondGraph): List<Int> = graph.nodes.indices.filter { graph.nodes[it].elementId != "H" }
 
     /** The graph's heavy atoms and the bonds between them. Content lists heavy atoms first, so their numbers stay the same. */
@@ -151,7 +188,9 @@ object PartsBuilder {
     }
 
     /** Walks along bonds, so a wrong turn is dropped at the first atom that doesn't fit: fast for large molecules. */
-    private fun matches(a: Skeleton, b: Skeleton): Boolean {
+    private fun matches(one: Skeleton, other: Skeleton): Boolean {
+        val a = withBenzeneRings(one)
+        val b = withBenzeneRings(other)
         val n = a.labels.size
         if (n != b.labels.size || a.labels.sorted() != b.labels.sorted()) return false
         val order = ArrayList<Int>()

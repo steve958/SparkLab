@@ -35,6 +35,9 @@ object ContentValidator {
             for (molId in mission.allowedMolecules) {
                 if (molId !in moleculeIds) errors += "Mission ${mission.missionId} references unknown molecule $molId"
             }
+            for (molId in mission.bins.flatMap { it.moleculeIds }) {
+                if (molId !in moleculeIds) errors += "Mission ${mission.missionId} sorts unknown molecule $molId"
+            }
             for (part in mission.parts.orEmpty()) {
                 if (bundle.partById(part) == null) errors += "Mission ${mission.missionId} references unknown part $part"
             }

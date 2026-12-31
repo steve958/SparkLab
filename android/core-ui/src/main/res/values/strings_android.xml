@@ -95,4 +95,10 @@
     <string name="android_parts_formula">The atoms don\'t match: you have %1$s, the goal is %2$s.</string>
     <string name="android_parts_hydrogens">Only the hydrogens are off: you have %1$s, the goal is %2$s. Each double bond or ring takes away two hydrogens.</string>
     <string name="android_parts_isomer">Right atoms, wrong structure: you built an isomer of %1$s. Same formula, different molecule!</string>
+
+    <!-- Sorting missions: sort/SortScreen.kt -->
+    <string name="android_sort_progress" tools:ignore="PluralsCandidate">Card %1$d of %2$d</string>
+    <string name="android_sort_review">All sorted. Tap a name to put its card back, or press Check.</string>
+    <string name="android_sort_return_aria">Put back: %1$s</string>
+    <string name="android_sort_wrong" tools:ignore="PluralsCandidate">In the wrong group: %1$d. Those cards are back on the pile.</string>
 </resources>

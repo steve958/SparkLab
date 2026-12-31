@@ -135,6 +135,7 @@ class GameViewModel @Inject constructor(
                 loading = false,
                 mission = mission,
                 reactionMode = chamber != null,
+                sort = mission.bins.takeIf { it.isNotEmpty() }?.let { bins -> SortState(bins.flatMap { it.moleculeIds }.shuffled()) },
                 isGuest = profile == null,
                 onboarding = profile?.onboardingCompleted == false,
             )
@@ -603,6 +604,53 @@ class GameViewModel @Inject constructor(
         sounds.play(Sfx.BOND_FORM)
     }
 
+    // --- Sorting missions -----------------------------------------------------
+
+    private fun updateSort(change: (SortState) -> SortState) {
+        if (!canReact()) return
+        clearHelp()
+        _state.update { s -> s.copy(sort = s.sort?.let(change)) }
+    }
+
+    /** The top card goes into group [bin]. */
+    fun sortCard(bin: Int) {
+        val card = _state.value.sort?.current ?: return
+        updateSort { it.copy(answers = it.answers + (card to bin)) }
+        sounds.play(Sfx.ATOM_SPAWN)
+    }
+
+    fun returnCard(moleculeId: String) {
+        sounds.play(Sfx.UI_CLICK)
+        updateSort { it.copy(answers = it.answers - moleculeId) }
+    }
+
+    fun undoSort() {
+        val last = _state.value.sort?.answers?.keys?.lastOrNull() ?: return
+        returnCard(last)
+    }
+
+    fun resetSort() {
+        sounds.play(Sfx.UI_CLICK)
+        startTime = System.currentTimeMillis()
+        updateSort { SortState(it.order.shuffled()) }
+    }
+
+    fun checkSort() {
+        val s = _state.value
+        val mission = s.mission ?: return
+        val sort = s.sort ?: return
+        if (!canReact() || sort.current != null) return
+        sounds.play(Sfx.UI_CLICK)
+        val wrong = MissionValidator.misplaced(mission, sort.answers)
+        if (wrong.isEmpty()) {
+            pass(mission, explanationFor(MissionValidator.successMessage(mission)!!))
+            return
+        }
+        failedChecks++
+        updateSort { it.copy(answers = it.answers - wrong) }
+        showFeedback(UiText.Res(R.string.android_sort_wrong, listOf(wrong.size)), FeedbackType.ERROR)
+    }
+
     // --- Feedback & hints -----------------------------------------------------
 
     private fun showFeedback(text: UiText, type: FeedbackType) {
@@ -627,7 +675,7 @@ class GameViewModel @Inject constructor(
             _state.update { it.copy(hint = null) }
             return
         }
-        if (chamber != null || partsMode) clearHelp()
+        if (chamber != null || partsMode || s.sort != null) clearHelp()
         val hint = chamber?.let { chamberHint(it, s) }
             ?: mission.hints.takeIf { it.isNotEmpty() }?.let { hints ->
                 val tier = minOf(s.hintsUsed, hints.lastIndex)
@@ -691,7 +739,11 @@ class GameViewModel @Inject constructor(
             showFeedback(result.message.toUiText(), FeedbackType.ERROR)
             return
         }
-        val explanation = explanationFor(result.message)
+        pass(mission, explanationFor(result.message))
+    }
+
+    /** Solved: the explanation quiz first, if there is one, then the stars. */
+    private fun pass(mission: Mission, explanation: String) {
         val quiz = mission.explanationQuiz
         if (quiz != null) {
             _state.update { it.copy(quiz = PendingQuiz(quiz, explanation), feedback = null, hint = null) }

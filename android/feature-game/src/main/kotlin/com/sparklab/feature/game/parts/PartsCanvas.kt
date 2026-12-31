@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -174,6 +175,6 @@ internal fun DrawScope.drawPartAtom(center: Offset, label: String, color: Color,
     )
     drawCircle(lerp(color, Color.Black, 0.35f), r, center, style = Stroke(1.5f))
     val size = if (label.length == 1) 1f else if (label.length == 2) 0.8f else 0.68f
-    val text = measurer.measure(label, TextStyle(color = Color.White, fontSize = (r * size).toSp(), fontWeight = FontWeight.Bold))
+    val text = measurer.measure(label, TextStyle(color = if (color.luminance() > 0.4f) Color(0xFF1E293B) else Color.White, fontSize = (r * size).toSp(), fontWeight = FontWeight.Bold))
     drawText(text, topLeft = center - Offset(text.size.width / 2f, text.size.height / 2f))
 }

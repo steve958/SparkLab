@@ -41,7 +41,7 @@ class SerbianContentTest {
         assertEquals(molecules.toSet(), section("molecules").keys)
         assertEquals(en.parts.map { it.partId }.toSet(), section("parts").keys)
         assertEquals(en.badges.map { it.badgeId }.toSet(), section("badges").keys)
-        assertEquals((molecules + en.reactions.map { it.reactionId }).toSet(), section("explanations").keys)
+        assertEquals((molecules + en.reactions.map { it.reactionId } + en.missions.filter { it.bins.isNotEmpty() }.map { it.missionId }).toSet(), section("explanations").keys)
         assertEquals("Vodonik", sr.elementBySymbol("H")!!.name)
         assertEquals("Voda", sr.moleculeById("water")!!.displayName)
         en.badges.zip(sr.badges) { a, b -> assertNotEquals(a.title, b.title); assertNotEquals(a.description, b.description) }
@@ -49,6 +49,7 @@ class SerbianContentTest {
             val t = sr.missionById(m.missionId)!!
             assertNotEquals(m.title, t.title); assertNotEquals(m.brief, t.brief)
             m.hints.zip(t.hints) { a, b -> assertNotEquals(a, b, m.missionId) }
+            m.bins.zip(t.bins) { a, b -> assertNotEquals(a.name, b.name) }
             val q = m.explanationQuiz ?: continue
             assertNotEquals(q.question, t.explanationQuiz!!.question, m.missionId)
             assertEquals(q.options.size, t.explanationQuiz!!.options.size)

@@ -126,6 +126,12 @@ data class Molecule(
     val coords2d: List<List<Float>>? = null,
     /** Real shape in ångströms, one [x, y, z] per node (advanced molecules). */
     val coords3d: List<List<Double>>? = null,
+    /**
+     * Other correct ways to draw it, for groups whose double bond can sit in
+     * more than one place (histidine's ring, arginine's end): each lists the
+     * [from, to, order] bonds that differ.
+     */
+    val alternateBonds: List<List<List<Int>>> = emptyList(),
 )
 
 /**
@@ -206,7 +212,12 @@ data class Mission(
     val parts: List<String>? = null,
     /** Written hints, mildest first (advanced missions; the others get theirs from the engine). */
     val hints: List<String> = emptyList(),
+    /** The groups of a sorting mission. */
+    val bins: List<SortBin> = emptyList(),
 )
+
+@Serializable
+data class SortBin(val name: String, val moleculeIds: List<String>)
 
 @Serializable
 data class World(

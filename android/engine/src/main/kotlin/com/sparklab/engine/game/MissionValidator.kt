@@ -88,8 +88,13 @@ object MissionValidator {
         MissionObjectiveType.COUNT_ATOMS -> CheckMessage.CountAtomsSuccess
         MissionObjectiveType.RUN_REACTION -> mission.successConditions.filterIsInstance<SuccessCondition.RunReaction>().firstOrNull()
             ?.let { CheckMessage.ContentExplanations(listOf("explanation_${it.targetReactionId}"), CheckMessage.GreatJob) }
+        MissionObjectiveType.SORT_CLASSIFY -> CheckMessage.ContentExplanations(listOf("explanation_${mission.missionId}"), CheckMessage.GreatJob)
         else -> null
     }
+
+    /** Molecules a sorting mission's [answers] (molecule id to bin number) put in the wrong group. */
+    fun misplaced(mission: Mission, answers: Map<String, Int>): Set<String> =
+        answers.filter { (id, bin) -> id !in mission.bins[bin].moleculeIds }.keys
 
     /** Required molecule ids from the success conditions (falls back to allowedMolecules[0]). */
     fun requiredMolecules(mission: Mission): List<String> =

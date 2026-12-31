@@ -53,6 +53,12 @@ data class Completion(
     val newBadges: List<BadgeDefinition>,
 )
 
+/** A sorting mission: the shuffled pile, and where each card went (molecule id to bin number, in the order sorted). */
+data class SortState(val order: List<String>, val answers: Map<String, Int> = emptyMap()) {
+    /** The card on top of the pile; null when everything is sorted. */
+    val current: String? get() = order.firstOrNull { it !in answers }
+}
+
 @Immutable
 data class GameUiState(
     val loading: Boolean = true,
@@ -62,6 +68,8 @@ data class GameUiState(
     val selectedAtomId: String? = null,
     val selectedBondId: String? = null,
     val reactionMode: Boolean = false,
+    /** Set in sorting missions only. */
+    val sort: SortState? = null,
     /** Ids of atoms that would / wouldn't bond with the selection (green / red rings). */
     val connectionHints: Map<String, Boolean> = emptyMap(),
     val hintsUsed: Int = 0,

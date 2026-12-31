@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Star
@@ -64,6 +65,7 @@ private fun worldIcon(worldId: String): ImageVector = when (worldId) {
     "foundations" -> Icons.Outlined.Science
     "reactions" -> Icons.Filled.LocalFireDepartment
     "advanced" -> Icons.Filled.Hub
+    "amino" -> Icons.Filled.Link
     else -> Icons.Filled.Science
 }
 

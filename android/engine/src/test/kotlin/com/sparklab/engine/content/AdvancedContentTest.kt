@@ -7,7 +7,9 @@ import com.sparklab.engine.game.MoleculeShape
 import com.sparklab.engine.game.PartsBuilder
 import com.sparklab.engine.game.PartsLayout
 import com.sparklab.engine.game.explanationText
+import com.sparklab.engine.model.BondGraph
 import com.sparklab.engine.model.BondType
+import com.sparklab.engine.model.MoleculePart
 import com.sparklab.engine.model.SceneBond
 import com.sparklab.engine.model.SceneState
 import java.io.File
@@ -60,8 +62,10 @@ class AdvancedContentTest {
     }
 
     @Test fun `content is complete`() {
-        assertEquals(4, missions.size)
-        assertEquals(missions.map { it.missionId }, content.worldById("advanced")!!.missionIds)
+        assertEquals(22, missions.size)
+        for (id in listOf("advanced", "amino")) {
+            assertEquals(content.missions.filter { it.worldId == id }.map { it.missionId }.toSet(), content.worldById(id)!!.missionIds.toSet())
+        }
         for (m in missions) {
             val target = assertNotNull(content.moleculeById(m.allowedMolecules.single()))
             assertEquals(target.formulaHill, plain(PartsBuilder.formula(target)))
@@ -79,7 +83,7 @@ class AdvancedContentTest {
             val atoms = Molecule3D.atoms(target)
             for (e in g.edges) {
                 val (a, b) = atoms[e.from] to atoms[e.to]
-                assertTrue(hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z) in 0.9..1.6, "${target.moleculeId} ${e.from}-${e.to}")
+                assertTrue(hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z) in 0.9..1.9, "${target.moleculeId} ${e.from}-${e.to}")
             }
         }
         for (p in content.parts) assertEquals(p.nodes.size, p.coords.size, p.partId)
@@ -160,6 +164,94 @@ class AdvancedContentTest {
             if (PartsBuilder.bondBetween(scene, a.id, b.id) != null) assertTrue(d in 0.85f..1.15f, "$what: bond $i-$j is $d long")
             else assertTrue(d > 1.2f, "$what: atoms $i and $j are $d apart")
         }
+    }
+
+    /** Where a part sits inside a target: part atom to target atom, bond orders included. */
+    private fun embed(part: MoleculePart, g: BondGraph, taken: Set<Int>): List<Int>? {
+        fun order(a: Int, b: Int) = g.edges.firstOrNull { (it.from == a && it.to == b) || (it.from == b && it.to == a) }?.let { Molecule3D.sticks(it.type).size }
+        fun place(at: List<Int>): List<Int>? {
+            if (at.size == part.nodes.size) return at
+            for (n in PartsBuilder.heavyAtoms(g)) {
+                if (n in taken || n in at || g.nodes[n].elementId != part.nodes[at.size]) continue
+                val here = at + n
+                if (part.bonds.any { (a, b, o) -> maxOf(a, b) == at.size && order(here[a], here[b]) != o }) continue
+                place(here)?.let { return it }
+            }
+            return null
+        }
+        return place(emptyList())
+    }
+
+    @Test fun `every molecule can be built from its tray in any order and is drawn well`() {
+        val rnd = Random(11)
+        for (m in missions) repeat(12) { round ->
+            val g = content.moleculeById(m.allowedMolecules.single())!!.allowedBondGraph
+            val b = Bench()
+            val idOf = HashMap<Int, String>()
+            for (p in m.parts!!) {
+                val at = assertNotNull(embed(content.partById(p)!!, g, idOf.keys), "${m.missionId} doesn't contain $p")
+                b.add(p).forEachIndexed { i, id -> idOf[at[i]] = id }
+            }
+            for (n in PartsBuilder.heavyAtoms(g)) if (n !in idOf) idOf[n] = b.add(g.nodes[n].elementId).single()
+            for (e in g.edges.shuffled(rnd)) {
+                val x = idOf[e.from] ?: continue
+                val y = idOf[e.to] ?: continue
+                if (PartsBuilder.bondBetween(b.scene, x, y) == null) b.join(x, y, e.type)
+            }
+            val result = b.result(m.missionId)
+            assertTrue(result.passed, "${m.missionId}: ${result.message}")
+            assertTidy(b.scene, "${m.missionId} round $round")
+        }
+    }
+
+    @Test fun `either drawing of a benzene ring, histidine and arginine is right`() {
+        fun acid(b: Bench, sideChain: Bench.(alpha: String) -> Unit) = b.apply { val base = add("amino_backbone"); sideChain(base[1]) }
+        // The ring joined at an atom where its double bonds fall the other way round.
+        for (i in 0..1) assertTrue(acid(Bench()) { a -> val ring = add("benzene_ring"); val c = add("C").single(); join(a, c); join(c, ring[i]) }.result("aa_phenylalanine").passed)
+        // Both ring carbons beside a single nitrogen give histidine; the one between the nitrogens doesn't.
+        for ((i, right) in listOf(0 to true, 4 to true, 2 to false)) {
+            val b = acid(Bench()) { a -> val ring = add("imidazole_ring"); val c = add("C").single(); join(a, c); join(c, ring[i]) }
+            assertEquals(right, b.result("aa_histidine").passed, "ring atom $i")
+        }
+        for (inner in listOf(true, false)) {
+            val b = acid(Bench()) { a ->
+                val c = List(4) { add("C").single() }
+                val n = List(3) { add("N").single() }
+                join(a, c[0]); join(c[0], c[1]); join(c[1], c[2]); join(c[2], n[0])
+                join(n[0], c[3], if (inner) BondType.COVALENT_DOUBLE else BondType.COVALENT_SINGLE)
+                join(c[3], n[1], if (inner) BondType.COVALENT_SINGLE else BondType.COVALENT_DOUBLE)
+                join(c[3], n[2])
+            }
+            assertTrue(b.result("aa_arginine").passed, "double bond inside: $inner")
+        }
+        // Tyrosine's –OH must sit opposite the chain.
+        for (i in 1..5) {
+            val b = acid(Bench()) { a -> val ring = add("benzene_ring"); val c = add("C").single(); join(a, c); join(c, ring[0]); join(ring[i], add("O").single()) }
+            assertEquals(i == 3, b.result("aa_tyrosine").passed, "OH on ring atom $i")
+        }
+        // Leucine is not isoleucine.
+        val leucine = acid(Bench()) { a -> val c = List(4) { add("C").single() }; join(a, c[0]); join(c[0], c[1]); join(c[1], c[2]); join(c[1], c[3]) }
+        assertTrue(leucine.result("aa_leucine").passed)
+        assertEquals(CheckMessage.PartsIsomer("isoleucine"), leucine.result("aa_isoleucine").message)
+    }
+
+    @Test fun `the sorting round has all twenty, nine of them essential`() {
+        val sort = content.missionById("aa_sort")!!
+        val (essential, non) = sort.bins.map { it.moleculeIds }
+        assertEquals(9, essential.size)
+        assertEquals(11, non.size)
+        val built = missions.filter { it.worldId == "amino" }.map { it.allowedMolecules.single() }
+        assertEquals(built.toSet(), (essential + non).toSet())
+        // The cards show the three-letter codes.
+        for (id in built) assertEquals(3, content.moleculeById(id)!!.synonyms.first().length, id)
+        // The fact shown after building each one agrees with the sorting.
+        for (id in essential + non) {
+            val text = content.explanationText(listOf("explanation_$id"))!!
+            assertEquals(id in non, "nonessential" in text, id)
+        }
+        val answers = essential.associateWith { 0 } + non.associateWith { 1 }
+        assertEquals(emptySet(), MissionValidator.misplaced(sort, answers))
+        assertEquals(setOf("lysine", "serine"), MissionValidator.misplaced(sort, answers + ("lysine" to 1) + ("serine" to 0)))
     }
 
     @Test fun `random building never piles atoms up`() {

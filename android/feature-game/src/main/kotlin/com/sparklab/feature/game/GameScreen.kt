@@ -98,6 +98,7 @@ import com.sparklab.feature.game.scene.SceneCanvas
 import com.sparklab.feature.game.scene.SceneDecorations
 import com.sparklab.feature.game.scene.SceneRenderer
 import com.sparklab.feature.game.scene.rememberSceneViewState
+import com.sparklab.feature.game.sort.SortScreen
 import kotlin.random.Random
 
 /**
@@ -105,7 +106,7 @@ import kotlin.random.Random
  * (top bar, element tray, canvas, hint panel, feedback toast, explanation
  * quiz, mission-complete overlay). Reaction missions use
  * [ReactionChamberScreen] instead of the web's split canvas, and advanced
- * missions use [PartsScreen].
+ * missions use [PartsScreen] or [SortScreen].
  *
  * Not ported yet: rotate-phone nudge.
  */
@@ -147,6 +148,12 @@ fun GameScreen(
     val partsTarget = mission.parts?.let { content.moleculeById(mission.allowedMolecules.first()) }
     if (partsTarget != null) {
         PartsScreen(state, mission, partsTarget, content, localizer.missionTitle(mission), localizer.missionBrief(mission), onBack, viewModel)
+        MissionDialogs(state, content, localizer, viewModel, onNextMission, onBack)
+        return
+    }
+
+    state.sort?.let { sort ->
+        SortScreen(state, sort, mission, content, localizer.missionTitle(mission), localizer.missionBrief(mission), onBack, viewModel)
         MissionDialogs(state, content, localizer, viewModel, onNextMission, onBack)
         return
     }

@@ -54,7 +54,8 @@ class ContentLocalizer private constructor(private val content: JsonObject?) {
             },
             missions = bundle.missions.map { m ->
                 m.copy(title = missionTitle(m), brief = missionBrief(m), explanationQuiz = m.explanationQuiz?.let { quiz(m.missionId, it) },
-                    hints = m.hints.mapIndexed { i, hint -> lookup("missions", m.missionId, "hints", "$i") ?: hint })
+                    hints = m.hints.mapIndexed { i, hint -> lookup("missions", m.missionId, "hints", "$i") ?: hint },
+                    bins = m.bins.mapIndexed { i, bin -> bin.copy(name = lookup("missions", m.missionId, "bins", "$i") ?: bin.name) })
             },
             strings = bundle.strings.map { s ->
                 val translated = if (s.stringKey.startsWith(EXPLANATION)) lookup("explanations", s.stringKey.removePrefix(EXPLANATION)) else null
