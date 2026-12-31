@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ViewInAr
@@ -44,7 +45,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +58,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -64,6 +71,7 @@ import com.sparklab.core.ui.R
 import com.sparklab.core.ui.theme.TouchTargets
 import com.sparklab.core.ui.theme.tokenColor
 import com.sparklab.engine.content.ContentBundle
+import com.sparklab.engine.game.MoleculeShape
 import com.sparklab.engine.game.PartsBuilder
 import com.sparklab.engine.game.PartsLayout
 import com.sparklab.engine.model.BondType
@@ -85,6 +93,7 @@ import com.sparklab.feature.game.Molecule3DDialog
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule, content: ContentBundle, title: String, brief: String, onBack: () -> Unit, viewModel: GameViewModel) {
+    var showBrief by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -93,6 +102,9 @@ internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule,
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.menu_back)) }
                 },
                 actions = {
+                    IconButton(onClick = { showBrief = !showBrief }, enabled = state.history.scene.atoms.isNotEmpty()) {
+                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.android_parts_brief))
+                    }
                     IconButton(onClick = viewModel::toggleHint) {
                         BadgedBox(badge = { if (state.hintsUsed > 0) with(LocalDensity.current) { Badge { Text("${state.hintsUsed}", fontSize = 11.dp.toSp(), lineHeight = 14.dp.toSp()) } } }) {
                             Icon(
@@ -114,9 +126,20 @@ internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule,
         val scene = state.history.scene
         val pieces = remember(mission) {
             // Ready-made parts first: they are what the mission starts with.
-            mission.parts.orEmpty().mapNotNull(content::partById) + (mission.allowedElements - "H").map(PartsBuilder::single)
+            mission.parts.orEmpty().mapNotNull(content::partById) + (mission.looseElements ?: (mission.allowedElements - "H")).map(PartsBuilder::single)
         }
         val messages: @Composable () -> Unit = {
+            if (showBrief && scene.atoms.isNotEmpty()) Text(
+                brief, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(bottom = 8.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp),
+            )
+            // Each link between two sugar units let one water go.
+            if (mission.condense) (scene.atoms.count { it.elementId == "C" } / 6 - MoleculeShape.pieces(scene).size).takeIf { it > 0 }?.let { waters ->
+                Text(
+                    stringResource(R.string.android_parts_water, waters), style = MaterialTheme.typography.titleSmall, color = Color(0xFF0369A1),
+                    modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             state.hint?.let { HintPanel(it, viewModel::dismissHint, Modifier.padding(bottom = 8.dp)) }
             state.feedback?.let { FeedbackToast(it, viewModel::dismissFeedback, Modifier.fillMaxWidth().padding(bottom = 8.dp)) }
             if (state.isGuest) Text(
@@ -136,7 +159,7 @@ internal fun PartsScreen(state: GameUiState, mission: Mission, target: Molecule,
                 )
             }
         }
-        val tools: @Composable () -> Unit = { Tools(state, scene, pieces, content, viewModel) }
+        val tools: @Composable () -> Unit = { Tools(state, scene, pieces, content, mission.condense, viewModel) }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
             if (maxHeight < 480.dp && maxWidth > maxHeight) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -186,7 +209,7 @@ private fun Formulas(scene: SceneState, target: Molecule) {
 
 /** What can be done right now: add pieces, or change whatever is selected. */
 @Composable
-private fun Tools(state: GameUiState, scene: SceneState, pieces: List<MoleculePart>, content: ContentBundle, viewModel: GameViewModel) {
+private fun Tools(state: GameUiState, scene: SceneState, pieces: List<MoleculePart>, content: ContentBundle, condense: Boolean, viewModel: GameViewModel) {
     val bond = scene.bonds.firstOrNull { it.id == state.selectedBondId }
     val atom = state.selectedAtomId?.let(scene::atom)
     Row(
@@ -210,7 +233,7 @@ private fun Tools(state: GameUiState, scene: SceneState, pieces: List<MoleculePa
                 }
             }
             atom != null -> {
-                FilledTonalButton(onClick = { viewModel.deleteAtom(atom.id) }, modifier = Modifier.heightIn(min = TouchTargets.Min)) {
+                if (!condense) FilledTonalButton(onClick = { viewModel.deleteAtom(atom.id) }, modifier = Modifier.heightIn(min = TouchTargets.Min)) {
                     Icon(Icons.Filled.Delete, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.android_parts_remove))
@@ -259,7 +282,7 @@ private fun PieceButton(piece: MoleculePart, content: ContentBundle, onAdd: () -
                     for (a in atoms.values) {
                         // A lone atom shows just its letter: "CH₄" would suggest adding methane.
                         val text = if (lone) a.elementId else PartsBuilder.label(scene, a.id)
-                        drawPartAtom(Offset(a.x, a.y), text, content.elementBySymbol(a.elementId)?.tokenColor() ?: Color.Gray, false, measurer)
+                        drawPartAtom(Offset(a.x, a.y), text, content.elementBySymbol(a.elementId)?.tokenColor() ?: GroupColor, false, measurer)
                     }
                 }
             }

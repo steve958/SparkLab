@@ -26,6 +26,8 @@ data class SceneAtom(
      * fall back to a position-based partition when missing.
      */
     val side: ReactionSide? = null,
+    /** Position number of an atom that came with a ready-made part (advanced missions). */
+    val tag: String? = null,
 )
 
 @Serializable

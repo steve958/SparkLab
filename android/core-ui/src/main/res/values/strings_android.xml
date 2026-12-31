@@ -95,6 +95,11 @@
     <string name="android_parts_formula">The atoms don\'t match: you have %1$s, the goal is %2$s.</string>
     <string name="android_parts_hydrogens">Only the hydrogens are off: you have %1$s, the goal is %2$s. Each double bond or ring takes away two hydrogens.</string>
     <string name="android_parts_isomer">Right atoms, wrong structure: you built an isomer of %1$s. Same formula, different molecule!</string>
+    <string name="android_parts_water" tools:ignore="PluralsCandidate">Water released: %1$d</string>
+    <string name="android_parts_link_only">Slide from an –OH of one unit to an –OH of another.</string>
+    <string name="android_parts_metal">Magnesium only fits between the four nitrogens of the big ring.</string>
+    <string name="android_parts_brief">Show the task</string>
+    <string name="android_parts_fit">Show everything</string>
 
     <!-- Sorting missions: sort/SortScreen.kt -->
     <string name="android_sort_progress" tools:ignore="PluralsCandidate">Card %1$d of %2$d</string>

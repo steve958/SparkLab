@@ -4,20 +4,32 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomOutMap
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,9 +66,9 @@ private val Amber = Color(0xFFF59E0B)
 
 /**
  * The bench of an advanced mission. Pieces arrange themselves and always
- * fit the screen ([PartsLayout.arrange]), so there is nothing to drag or
- * zoom: slide from one atom to another to join them, or tap both. Tapping a
- * bond selects it.
+ * fit the screen ([PartsLayout.arrange]): slide from one atom to another to
+ * join them, or tap both. Tapping a bond selects it. Two fingers zoom in on
+ * large molecules, and one finger on empty space then moves the view.
  */
 @Composable
 internal fun PartsCanvas(
@@ -84,6 +96,15 @@ internal fun PartsCanvas(
     val height = maxHeight.value
     val positions = rememberGlidingPositions(targets) { new -> new.mapValues { Offset(it.value.x, height + 40f) } }
 
+    // The player's own zoom, on top of the automatic fit: 1 = everything visible.
+    var zoomIn by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val room = Offset(maxWidth.value, maxHeight.value)
+    fun look(zoomTo: Float, panTo: Offset) {
+        zoomIn = zoomTo.coerceIn(1f, 4f)
+        pan = Offset(panTo.x.coerceIn(room.x * (1 - zoomIn), 0f), panTo.y.coerceIn(room.y * (1 - zoomIn), 0f))
+    }
+
     var from by remember { mutableStateOf<String?>(null) }
     var finger by remember { mutableStateOf(Offset.Zero) }
     val sceneNow by rememberUpdatedState(scene)
@@ -95,23 +116,42 @@ internal fun PartsCanvas(
     val measurer = rememberTextMeasurer()
 
     Canvas(
-        Modifier.fillMaxSize().systemGestureExclusion().pointerInput(density) {
+        Modifier.fillMaxSize().systemGestureExclusion().pointerInput(density, room) {
             fun atomAt(p: Offset): String? = sceneNow.atoms
                 .mapNotNull { a -> positions[a.id]?.let { a.id to (it - p).getDistance() } }
-                .filter { it.second <= maxOf(PartsLayout.ATOM_RADIUS * scaleNow + 8f, 22f) }.minByOrNull { it.second }?.first
+                .filter { it.second <= maxOf(PartsLayout.ATOM_RADIUS * scaleNow + 8f / zoomIn, 22f / zoomIn) }.minByOrNull { it.second }?.first
 
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
-                val start = down.position / density
+                fun onBench(screen: Offset) = (screen / density - pan) / zoomIn
+                val start = onBench(down.position)
                 val first = atomAt(start)
                 var moved = false
                 try {
                     var now = start
                     while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-                        now = change.position / density
+                        val event = awaitPointerEvent()
+                        if (event.changes.count { it.pressed } > 1) {
+                            // Two fingers: zoom around the point between them, until all are lifted.
+                            from = null
+                            var pinch = event
+                            while (pinch.changes.any { it.pressed }) {
+                                val centre = pinch.calculateCentroid(useCurrent = false)
+                                if (centre != Offset.Unspecified) {
+                                    val to = (zoomIn * pinch.calculateZoom()).coerceIn(1f, 4f)
+                                    val c = centre / density
+                                    look(to, c - (c - pan) * (to / zoomIn) + pinch.calculatePan() / density)
+                                }
+                                pinch.changes.forEach { it.consume() }
+                                pinch = awaitPointerEvent()
+                            }
+                            return@awaitEachGesture
+                        }
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                        now = onBench(change.position)
                         if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                        if (moved && first == null) look(zoomIn, pan + (change.position - change.previousPosition) / density)
                         if (moved && first != null) {
                             finger = now
                             from = first
@@ -132,7 +172,7 @@ internal fun PartsCanvas(
             }
         },
     ) {
-        withTransform({ scale(density * shownZoom, density * shownZoom, Offset.Zero) }) {
+        withTransform({ translate(pan.x * density, pan.y * density); scale(density * shownZoom * zoomIn, density * shownZoom * zoomIn, Offset.Zero) }) {
             val atoms = scene.atoms.mapNotNull { a -> positions[a.id]?.let { a.copy(x = it.x / shownZoom, y = it.y / shownZoom) } }
             val byId = atoms.associateBy { it.id }
             from?.let(byId::get)?.let { drawLine(Amber, Offset(it.x, it.y), finger / shownZoom, strokeWidth = 14f, cap = StrokeCap.Round, alpha = 0.75f) }
@@ -143,7 +183,8 @@ internal fun PartsCanvas(
             }
             for (a in atoms) {
                 val picked = a.id == selectedAtomId || a.id == from
-                drawPartAtom(Offset(a.x, a.y), PartsBuilder.label(scene, a.id), elementFor(a.elementId)?.tokenColor() ?: Color.Gray, picked, measurer)
+                drawPartAtom(Offset(a.x, a.y), PartsBuilder.label(scene, a.id), elementFor(a.elementId)?.tokenColor() ?: GroupColor, picked, measurer)
+                a.tag?.let { drawTag(Offset(a.x, a.y), it, measurer) }
             }
         }
     }
@@ -151,20 +192,47 @@ internal fun PartsCanvas(
     // TalkBack: one node per atom; double-tap one, then another, to join them or strengthen their bond.
     for (atom in scene.atoms) {
         val center = targets[atom.id] ?: continue
-        val label = stringResource(R.string.android_parts_atom_aria, PartsBuilder.label(scene, atom.id), scene.bondsOf(atom.id).size)
+        val name = listOfNotNull(PartsBuilder.label(scene, atom.id), atom.tag).joinToString(" ")
+        val label = stringResource(R.string.android_parts_atom_aria, name, scene.bondsOf(atom.id).size)
+        val seen = center * zoomIn + pan
         Box(
-            Modifier.offset((center.x - 22f).dp, (center.y - 22f).dp).size(44.dp).semantics {
+            Modifier.offset((seen.x - 22f).dp, (seen.y - 22f).dp).size(44.dp).semantics {
                 contentDescription = label
                 selected = atom.id == selectedAtomId
                 onClick { onAtomTap(atom.id); true }
             },
         )
     }
+
+    if (zoomIn > 1.02f) FilledTonalIconButton(onClick = { look(1f, Offset.Zero) }, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(48.dp)) {
+        Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.android_parts_fit))
+    }
+}
+
+/** Blocks such as "Phytyl", which stand for many atoms. */
+internal val GroupColor = Color(0xFF475569)
+
+/** A position number in a small white disc at the atom's upper left. */
+internal fun DrawScope.drawTag(atom: Offset, tag: String, measurer: TextMeasurer) {
+    val c = atom + Offset(-0.8f, -0.8f) * PartsLayout.ATOM_RADIUS
+    drawCircle(Color.White, 10f, c)
+    drawCircle(Color(0xFF1E293B), 10f, c, style = Stroke(1.5f))
+    val text = measurer.measure(tag, TextStyle(color = Color(0xFF1E293B), fontSize = 12f.toSp(), fontWeight = FontWeight.Black))
+    drawText(text, topLeft = c - Offset(text.size.width / 2f, text.size.height / 2f))
 }
 
 /** An atom with its hydrogens written in: "CH₃". */
 internal fun DrawScope.drawPartAtom(center: Offset, label: String, color: Color, selected: Boolean, measurer: TextMeasurer) {
     val r = PartsLayout.ATOM_RADIUS
+    if (PartsBuilder.isGroup(label)) {
+        val size = Size(r * 3.1f, r * 1.5f)
+        val corner = center - Offset(size.width / 2, size.height / 2)
+        drawRoundRect(color, corner, size, CornerRadius(size.height / 2))
+        if (selected) drawRoundRect(Amber, corner, size, CornerRadius(size.height / 2), style = Stroke(4f))
+        val text = measurer.measure(label, TextStyle(color = Color.White, fontSize = (r * 0.75f).toSp(), fontWeight = FontWeight.Bold))
+        drawText(text, topLeft = center - Offset(text.size.width / 2f, text.size.height / 2f))
+        return
+    }
     if (selected) drawCircle(Amber, r + 5f, center, style = Stroke(4f))
     drawCircle(
         Brush.radialGradient(

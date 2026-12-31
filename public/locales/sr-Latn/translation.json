@@ -1146,6 +1146,57 @@
             "Kada je najveća"
           ]
         }
+      },
+      "a05_creatine": {
+        "title": "Napravi kreatin",
+        "brief": "Kreatin je rezerva energije u mišićima. Spoji kiseli krak sa gvanidinom, pa dodaj jednu metil grupu (CH₃). Oba vise na istom azotu.",
+        "hints": [
+          "Upotrebi jedan gvanidin, jedan kiseli krak i jedan pojedinačni ugljenik.",
+          "Spoji CH₃ kraj kiselog kraka sa azotom iz NH₂ grupe.",
+          "Isti azot prima i pojedinačni ugljenik, pa na kraju ostaje bez vodonika."
+        ],
+        "quiz": {
+          "question": "Šta kreatin pomaže mišićima da brzo obnove?",
+          "options": [
+            "ATP, izvor brze energije",
+            "Crvena krvna zrnca",
+            "Mišićna vlakna"
+          ]
+        }
+      },
+      "a06_starch": {
+        "title": "Napravi skrob",
+        "brief": "Skrob je lanac jedinica glukoze. Napravi kratak deo od tri jedinice. Prevuci od –OH na ugljeniku 1 jedne jedinice do –OH na ugljeniku 4 sledeće: spajaju se i izdvaja se voda.",
+        "hints": [
+          "Dodaj tri jedinice glukoze. Drže ih dve veze.",
+          "Ugljenik 1 je pored kiseonika u prstenu. Ugljenik 4 je tačno naspram njega.",
+          "Spoji 1 sa 4, pa još jednom 1 sa 4. Veza sa ugljenikom 6 bi započela granu."
+        ],
+        "quiz": {
+          "question": "Šta se izdvaja svaki put kada se spoje dve jedinice glukoze?",
+          "options": [
+            "Molekul vode",
+            "Molekul kiseonika",
+            "Molekul glukoze"
+          ]
+        }
+      },
+      "a07_chlorophyll": {
+        "title": "Napravi hlorofil",
+        "brief": "Stavi magnezijum u sredinu prstena, pa dodaj bočne grupe na numerisane ugljenike. Ugljenik 3: vinil (–CH=CH₂). Ugljenik 7: metil (–CH₃). Ugljenik 8: etil (–CH₂–CH₃). Ugljenik 17: rep. Uvećaj sa dva prsta.",
+        "hints": [
+          "Prevuci magnezijum na bilo koji azot u prstenu. Vezuje se za sva četiri odjednom.",
+          "Za grupe treba ukupno pet pojedinačnih ugljenika: dva na ugljeniku 3, jedan na ugljeniku 7 i dva na ugljeniku 8.",
+          "Vinil grupi na ugljeniku 3 treba dvostruka veza između njena dva ugljenika. Rep se spaja svojim CH₃ krajem."
+        ],
+        "quiz": {
+          "question": "Hem u krvi ima sličan prsten. Koji metal je u njegovoj sredini?",
+          "options": [
+            "Gvožđe",
+            "Magnezijum",
+            "Kalcijum"
+          ]
+        }
       }
     },
     "mastery_checks": {
@@ -1360,7 +1411,10 @@
       "phenylalanine": "Fenilalanin",
       "tyrosine": "Tirozin",
       "histidine": "Histidin",
-      "tryptophan": "Triptofan"
+      "tryptophan": "Triptofan",
+      "creatine": "Kreatin",
+      "starch": "Skrob",
+      "chlorophyll": "Hlorofil"
     },
     "badges": {
       "first_steps": {
@@ -1473,7 +1527,10 @@
       "tyrosine": "Telo pravi tirozin od fenilalanina, a od njega adrenalin i kožni pigment melanin. Telo ume da ga napravi, pa je neesencijalan.",
       "histidine": "Prsten histidina lako prima i otpušta H⁺, pa je koristan u enzimima. Telo od njega pravi i histamin. Moraš da ga unosiš hranom, pa je esencijalan.",
       "tryptophan": "Telo od triptofana pravi serotonin, koji utiče na raspoloženje, i melatonin, koji pomaže da zaspiš. Moraš da ga unosiš hranom, pa je esencijalan.",
-      "aa_sort": "Za zdrave odrasle esencijalno je devet aminokiselina: histidin, izoleucin, leucin, lizin, metionin, fenilalanin, treonin, triptofan i valin. Jaja, meso, mlečni proizvodi i soja sadrže svih devet, kao i obroci u kojima se kombinuju žitarice i pasulj."
+      "aa_sort": "Za zdrave odrasle esencijalno je devet aminokiselina: histidin, izoleucin, leucin, lizin, metionin, fenilalanin, treonin, triptofan i valin. Jaja, meso, mlečni proizvodi i soja sadrže svih devet, kao i obroci u kojima se kombinuju žitarice i pasulj.",
+      "creatine": "Mišići čuvaju kreatin i pomoću njega obnavljaju ATP, svoj izvor brze energije, tokom sprinta ili skoka. Telo ga pravi od tri aminokiseline: arginina, glicina i metionina.",
+      "starch": "Pravi lanci skroba imaju stotine ili hiljade jedinica glukoze, a biljke u njima čuvaju energiju. Enzimi u pljuvački vraćaju vodu i oslobađaju glukozu. Celuloza u drvetu ima iste jedinice, ali okrenute tako da ih ne možeš svariti.",
+      "chlorophyll": "Ovo je hlorofil a. Njegov prsten upija crvenu i plavu svetlost, a ostavlja zelenu, pa je lišće zeleno. Dugi rep ga drži usidrenog u listu. Hlorofil b je skoro isti, samo ima –CHO grupu na ugljeniku 7."
     },
     "messages": {
       "bond_none": "{0} i {1} ne grade vezu u ovoj lekciji.",
@@ -1519,7 +1576,12 @@
       "amino_backbone": "Osnova",
       "benzene_ring": "Benzenov prsten",
       "imidazole_ring": "Imidazolov prsten",
-      "indole_ring": "Indolov prsten"
+      "indole_ring": "Indolov prsten",
+      "guanidine": "Gvanidin",
+      "acid_arm": "Kiseli krak",
+      "glucose": "Glukoza",
+      "chlorin_ring": "Hlorinski prsten",
+      "phytyl_tail": "Rep"
     }
   }
 }

@@ -172,7 +172,8 @@ fun MoleculeBallAndStick(molecule: Molecule, elementFor: (String) -> Element?, m
         val c = Offset(size.width / 2f, size.height / 2f)
         val rotated = atoms.map { Molecule3D.rotate(it, yaw.toDouble(), pitch.toDouble()) }
         // Mild perspective: nearer atoms (larger z) are slightly larger and farther from the centre.
-        fun perspective(z: Double) = (PERSPECTIVE / (PERSPECTIVE - z)).toFloat()
+        val camera = Molecule3D.cameraDistance(reach.toDouble())
+        fun perspective(z: Double) = (camera / (camera - z)).toFloat()
         fun screen(i: Int): Offset {
             val r = rotated[i]
             val p = perspective(r.z)
@@ -243,6 +244,3 @@ private const val DRAG_RAD_PER_PX = 0.01f
 
 /** The ionic bond colour of the 2D canvas (SceneRenderer). */
 private val IONIC_COLOR = Color(0xFF7C3AED)
-
-/** Camera distance in Å for the mild perspective. */
-private const val PERSPECTIVE = 12.0

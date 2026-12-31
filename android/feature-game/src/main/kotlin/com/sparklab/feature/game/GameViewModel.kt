@@ -44,6 +44,7 @@ import com.sparklab.engine.model.MoleculePart
 import com.sparklab.engine.model.PlayerProfile
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneBond
+import com.sparklab.engine.model.SceneState
 import com.sparklab.engine.model.TelemetryEvent
 import com.sparklab.feature.game.scene.SceneRenderer
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -367,7 +368,7 @@ class GameViewModel @Inject constructor(
     fun deleteBond(bondId: String) {
         updateScene { h ->
             val bond = h.scene.bonds.firstOrNull { it.id == bondId } ?: return@updateScene h
-            if (partsMode) return@updateScene h.execute(SceneCommand.RemoveBond(bond))
+            if (partsMode) return@updateScene h.execute(SceneCommand.Batch(PartsBuilder.cutWith(h.scene, bond).map(SceneCommand::RemoveBond)))
             SceneTidy.edit(h, listOf(SceneCommand.RemoveBond(bond)), listOf(bond.atomAId, bond.atomBId), ::atomRadius)
         }
         _state.update { it.copy(contextMenu = null, selectedBondId = null) }
@@ -563,6 +564,14 @@ class GameViewModel @Inject constructor(
             select(null)
             return
         }
+        if (_state.value.mission?.condense == true) {
+            linkUnits(scene, from, to)
+            return
+        }
+        if (PartsBuilder.isMetal(scene, from) || PartsBuilder.isMetal(scene, to)) {
+            if (PartsBuilder.isMetal(scene, from)) seatMetal(scene, from, to) else seatMetal(scene, to, from)
+            return
+        }
         val full = PartsBuilder.fullAtom(scene, from, to)?.let(scene::atom)
         if (full != null) {
             select(null)
@@ -582,6 +591,44 @@ class GameViewModel @Inject constructor(
         select(null)
     }
 
+    /** Starch: two –OH groups join their units and a water leaves, all in one undo step. */
+    private fun linkUnits(scene: SceneState, from: String, to: String) {
+        select(null)
+        val c = PartsBuilder.condensation(scene, from, to)
+        if (c == null) {
+            showFeedback(UiText.Res(R.string.android_parts_link_only), FeedbackType.INFO)
+            return
+        }
+        clearHelp()
+        val steps = listOf(
+            SceneCommand.RemoveAtom(scene.atom(c.water)!!, scene.bondsOf(c.water)),
+            SceneCommand.AddBond(SceneBond(UUID.randomUUID().toString(), c.carbon, c.bridge, BondType.COVALENT_SINGLE)),
+        )
+        val joined = steps.fold(scene) { s, step -> step.apply(s) }
+        val moves = PartsLayout.join(joined, c.carbon, c.bridge, straight = true).map { (id, at) ->
+            scene.atom(id)!!.let { SceneCommand.MoveAtom(id, it.x, it.y, at.x, at.y) }
+        }
+        updateScene { it.execute(SceneCommand.Batch(steps + moves)) }
+        sounds.play(Sfx.BOND_FORM)
+    }
+
+    /** Chlorophyll: the metal lands in the middle of the ring and bonds to all four nitrogens. */
+    private fun seatMetal(scene: SceneState, metalId: String, onto: String) {
+        select(null)
+        val seats = PartsBuilder.metalSeats(scene, metalId, onto)
+        if (seats == null) {
+            showFeedback(UiText.Res(R.string.android_parts_metal), FeedbackType.INFO)
+            return
+        }
+        clearHelp()
+        val metal = scene.atom(metalId)!!
+        val around = seats.keys.map { scene.atom(it)!! }
+        val move = SceneCommand.MoveAtom(metalId, metal.x, metal.y, around.map { it.x }.average().toFloat(), around.map { it.y }.average().toFloat())
+        val bonds = seats.map { (n, type) -> SceneCommand.AddBond(SceneBond(UUID.randomUUID().toString(), metalId, n, type)) }
+        updateScene { it.execute(SceneCommand.Batch(listOf(move) + bonds)) }
+        sounds.play(Sfx.BOND_IONIC)
+    }
+
     fun onPartsAtomTap(atomId: String) {
         if (!canReact()) return
         when (val from = _state.value.selectedAtomId) {
@@ -592,7 +639,8 @@ class GameViewModel @Inject constructor(
     }
 
     fun onPartsBondTap(bondId: String) {
-        if (canReact()) onBondTap(bondId)
+        // Linked sugars come apart only with Undo: cutting would need the water back.
+        if (canReact() && _state.value.mission?.condense != true) onBondTap(bondId)
     }
 
     /** The bond stays selected, so another choice is one tap away. */

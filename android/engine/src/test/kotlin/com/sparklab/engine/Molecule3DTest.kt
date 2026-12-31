@@ -69,6 +69,14 @@ class Molecule3DTest {
         }
     }
 
+    @Test fun `the camera stays well in front of every molecule`() {
+        for (m in content.molecules + content.advancedMolecules) {
+            val reach = Molecule3D.boundingRadius(Molecule3D.atoms(m))
+            assertTrue(Molecule3D.cameraDistance(reach) > 2.5 * reach, "${m.moleculeId} reaches $reach Å")
+        }
+        assertEquals(12.0, Molecule3D.cameraDistance(1.0))
+    }
+
     @Test fun `atoms are centred and rotation keeps distances`() {
         val water = content.moleculeById("water")!!
         val atoms = Molecule3D.atoms(water)

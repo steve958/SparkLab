@@ -35,15 +35,15 @@ class AdvancedContentTest {
         private var next = 0
 
         fun add(part: String): List<String> {
-            val (atoms, bonds) = PartsBuilder.spawn(content.partById(part) ?: PartsBuilder.single(part), { content.elementBySymbol(it)!!.atomicNumber }) { "x${next++}" }
+            val (atoms, bonds) = PartsBuilder.spawn(content.partById(part) ?: PartsBuilder.single(part), { content.elementBySymbol(it)?.atomicNumber ?: 0 }) { "x${next++}" }
             scene = scene.copy(atoms = scene.atoms + atoms, bonds = scene.bonds + bonds)
             return atoms.map { it.id }
         }
 
-        fun join(a: String, b: String, type: BondType = BondType.COVALENT_SINGLE) {
+        fun join(a: String, b: String, type: BondType = BondType.COVALENT_SINGLE, straight: Boolean = false) {
             assertNull(PartsBuilder.fullAtom(scene, a, b), "no room between $a and $b")
             scene = scene.copy(bonds = scene.bonds + SceneBond("x${next++}", a, b, BondType.COVALENT_SINGLE))
-            val moved = PartsLayout.join(scene, a, b)
+            val moved = PartsLayout.join(scene, a, b, straight)
             scene = scene.copy(atoms = scene.atoms.map { atom -> moved[atom.id]?.let { atom.copy(x = it.x, y = it.y) } ?: atom })
             if (type != BondType.COVALENT_SINGLE) {
                 val bond = PartsBuilder.bondBetween(scene, a, b)!!
@@ -62,7 +62,7 @@ class AdvancedContentTest {
     }
 
     @Test fun `content is complete`() {
-        assertEquals(22, missions.size)
+        assertEquals(25, missions.size)
         for (id in listOf("advanced", "amino")) {
             assertEquals(content.missions.filter { it.worldId == id }.map { it.missionId }.toSet(), content.worldById(id)!!.missionIds.toSet())
         }
@@ -83,7 +83,7 @@ class AdvancedContentTest {
             val atoms = Molecule3D.atoms(target)
             for (e in g.edges) {
                 val (a, b) = atoms[e.from] to atoms[e.to]
-                assertTrue(hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z) in 0.9..1.9, "${target.moleculeId} ${e.from}-${e.to}")
+                assertTrue(hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z) in 0.9..2.3, "${target.moleculeId} ${e.from}-${e.to}")
             }
         }
         for (p in content.parts) assertEquals(p.nodes.size, p.coords.size, p.partId)
@@ -184,7 +184,7 @@ class AdvancedContentTest {
 
     @Test fun `every molecule can be built from its tray in any order and is drawn well`() {
         val rnd = Random(11)
-        for (m in missions) repeat(12) { round ->
+        for (m in missions.filter { !it.condense && "Mg" !in it.allowedElements }) repeat(12) { round ->
             val g = content.moleculeById(m.allowedMolecules.single())!!.allowedBondGraph
             val b = Bench()
             val idOf = HashMap<Int, String>()
@@ -233,6 +233,79 @@ class AdvancedContentTest {
         val leucine = acid(Bench()) { a -> val c = List(4) { add("C").single() }; join(a, c[0]); join(c[0], c[1]); join(c[1], c[2]); join(c[1], c[3]) }
         assertTrue(leucine.result("aa_leucine").passed)
         assertEquals(CheckMessage.PartsIsomer("isoleucine"), leucine.result("aa_isoleucine").message)
+    }
+
+    /** What the screen does when two –OH groups are joined. */
+    private fun Bench.link(from: String, to: String) {
+        val c = assertNotNull(PartsBuilder.condensation(scene, from, to))
+        scene = scene.copy(atoms = scene.atoms.filter { it.id != c.water }, bonds = scene.bonds.filter { it.atomAId != c.water && it.atomBId != c.water })
+        join(c.carbon, c.bridge, straight = true)
+    }
+
+    @Test fun `three glucose units linked 1 to 4 make starch`() {
+        // Part atoms: –OH on carbon 1 is atom 8, on carbon 4 atom 11, on carbon 6 atom 7.
+        for (flip in listOf(false, true)) {
+            val b = Bench()
+            val units = List(3) { b.add("glucose") }
+            if (flip) { b.link(units[2][11], units[1][8]); b.link(units[1][11], units[0][8]) } else { b.link(units[0][8], units[1][11]); b.link(units[1][8], units[2][11]) }
+            val result = b.result("a06_starch")
+            assertTrue(result.passed, "$flip: ${result.message}")
+            assertTidy(b.scene, "starch $flip")
+        }
+        val branched = Bench()
+        val u = List(3) { branched.add("glucose") }
+        branched.link(u[0][8], u[1][11])
+        branched.link(u[2][8], u[1][7])
+        assertEquals(CheckMessage.PartsIsomer("starch"), branched.result("a06_starch").message)
+        // Only –OH groups of different pieces give off water.
+        assertNull(PartsBuilder.condensation(branched.scene, u[0][11], u[1][8]))
+        assertNull(PartsBuilder.condensation(Bench().apply { add("glucose"); add("glucose") }.scene, "x0", "x24"))
+    }
+
+    private fun chlorophyll(vararg skip: String, vinylOn: String = "3", edit: Bench.(at: (String) -> String) -> Unit = {}) = Bench().apply {
+        val ring = add("chlorin_ring")
+        val mg = add("Mg").single()
+        fun at(tag: String) = scene.atoms.single { it.tag == tag }.id
+        if ("Mg" !in skip) {
+            val seats = assertNotNull(PartsBuilder.metalSeats(scene, mg, ring.first { scene.atom(it)!!.elementId == "N" }))
+            assertEquals(listOf(2, 2), listOf(BondType.COVALENT_SINGLE, BondType.IONIC).map { t -> seats.values.count { it == t } })
+            seats.forEach { (n, type) -> scene = scene.copy(bonds = scene.bonds + SceneBond("$mg-$n", mg, n, type)) }
+            val middle = seats.keys.map { scene.atom(it)!! }
+            scene = scene.copy(atoms = scene.atoms.map { a -> if (a.id == mg) a.copy(x = middle.map { it.x }.average().toFloat(), y = middle.map { it.y }.average().toFloat()) else a })
+        }
+        val vinyl = List(2) { add("C").single() }
+        join(vinyl[0], vinyl[1], BondType.COVALENT_DOUBLE)
+        join(at(vinylOn), vinyl[0])
+        join(at("7"), add("C").single())
+        val ethyl = chain("C", "C")
+        join(at(if (vinylOn == "8") "3" else "8"), ethyl[0])
+        join(at("17"), add("phytyl_tail")[0])
+        edit(::at)
+    }
+
+    @Test fun `chlorophyll needs its magnesium and every group in its place`() {
+        val good = chlorophyll()
+        assertEquals("C₅₅H₇₂MgN₄O₅", PartsBuilder.formula(good.scene))
+        assertTrue(good.result("a07_chlorophyll").passed, "${good.result("a07_chlorophyll").message}")
+        for (i in good.scene.atoms) for (j in good.scene.atoms) if (i.id < j.id) {
+            assertTrue(hypot(i.x - j.x, i.y - j.y) > 0.8f * PartsLayout.BOND, "${i.elementId}${i.tag.orEmpty()} and ${j.elementId}${j.tag.orEmpty()} are ${hypot(i.x - j.x, i.y - j.y) / PartsLayout.BOND} apart")
+        }
+        assertEquals(CheckMessage.PartsIsomer("chlorophyll"), chlorophyll(vinylOn = "8").result("a07_chlorophyll").message)
+        assertEquals(CheckMessage.PartsSeparate(2), chlorophyll("Mg").result("a07_chlorophyll").message)
+        // Cutting one of the metal's bonds frees it from all four.
+        val bond = good.scene.bonds.first { it.bondType == BondType.IONIC }
+        assertEquals(4, PartsBuilder.cutWith(good.scene, bond).size)
+        assertEquals(emptyList(), PartsBuilder.choices(good.scene, bond))
+    }
+
+    @Test fun `magnesium only fits the big ring, once`() {
+        val b = Bench()
+        val mg = b.add("Mg").single()
+        assertNull(PartsBuilder.metalSeats(b.scene, mg, b.add("N").single()))
+        val done = chlorophyll()
+        val second = done.add("Mg").single()
+        assertNull(PartsBuilder.metalSeats(done.scene, second, done.scene.atoms.first { it.elementId == "N" }.id))
+        assertEquals("Mg", PartsBuilder.label(b.scene, mg))
     }
 
     @Test fun `the sorting round has all twenty, nine of them essential`() {

@@ -22,8 +22,15 @@ object PartsLayout {
     const val ATOM_RADIUS = 22f
     private const val PIECE_GAP = 30f
 
-    /** New positions after [aId] and [bId] were joined; [scene] already holds the bond. Only moved atoms are listed. */
-    fun join(scene: SceneState, aId: String, bId: String): Map<String, ScenePoint> {
+    /** Pieces larger than this keep the shape they were built in. */
+    private const val BIG = 30
+
+    /**
+     * New positions after [aId] and [bId] were joined; [scene] already holds
+     * the bond. Only moved atoms are listed. [straight] keeps atoms that now
+     * have two neighbours in line with them, the way sugar chains are drawn.
+     */
+    fun join(scene: SceneState, aId: String, bId: String, straight: Boolean = false): Map<String, ScenePoint> {
         val bond = PartsBuilder.bondBetween(scene, aId, bId) ?: return emptyMap()
         val before = scene.copy(bonds = scene.bonds - bond)
         val at = scene.atoms.associate { it.id to ScenePoint(it.x, it.y) }.toMutableMap()
@@ -31,22 +38,25 @@ object PartsLayout {
         if (bId in pieceA) return relax(scene, pieceA, at) // this bond closes a ring
         val pieceB = MoleculeShape.pieceOf(before, bId)
         // The larger piece stays put.
-        val placed = if (pieceB.size > pieceA.size) place(before, pieceB, pieceA, bId, aId, at) else place(before, pieceA, pieceB, aId, bId, at)
+        val placed = if (pieceB.size > pieceA.size) place(before, pieceB, pieceA, bId, aId, at, straight) else place(before, pieceA, pieceB, aId, bId, at, straight)
         at += placed
         val all = pieceA + pieceB
-        return if (tooClose(scene, all, at)) relax(scene, all, at) else placed
+        // A ready-made big ring is already drawn well; settling would bend it.
+        return if (all.size <= BIG && tooClose(scene, all, at)) relax(scene, all, at) else placed
     }
 
     /** Turns and slides [moving] so its atom [b] lands one bond away from [a], in the roomiest free direction. */
-    private fun place(scene: SceneState, fixed: List<String>, moving: List<String>, a: String, b: String, at: Map<String, ScenePoint>): Map<String, ScenePoint> {
+    private fun place(scene: SceneState, fixed: List<String>, moving: List<String>, a: String, b: String, at: Map<String, ScenePoint>, straight: Boolean): Map<String, ScenePoint> {
         val origin = at.getValue(b)
         var best = emptyMap<String, ScenePoint>()
         var bestScore = Float.MAX_VALUE
-        for (out in freeDirections(scene, a, at)) {
+        // Around a big ring the neighbours are fixed, so a new group may lean a little to find room.
+        val lean = if (fixed.size > BIG) listOf(0f, 0.25f, -0.25f, 0.5f, -0.5f) else listOf(0f)
+        for (out in freeDirections(scene, a, at, straight).flatMap { d -> lean.map { d + it } }) {
             val target = at.getValue(a) + polar(out, BOND)
             for (flip in listOf(1f, -1f)) {
                 val local = moving.associateWith { val p = at.getValue(it) - origin; ScenePoint(p.x, p.y * flip) }
-                for (back in freeDirections(scene, b, at).map { it * flip }) {
+                for (back in freeDirections(scene, b, at, straight).map { it * flip }) {
                     val turn = out + PI.toFloat() - back
                     val put = local.mapValues { (_, p) -> target + ScenePoint(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn)) }
                     var score = 0f
@@ -67,13 +77,13 @@ object PartsLayout {
     }
 
     /** Where a new bond could leave the atom: 120° from a single neighbour (180° past a triple bond), else the widest gaps. */
-    private fun freeDirections(scene: SceneState, id: String, at: Map<String, ScenePoint>): List<Float> {
+    private fun freeDirections(scene: SceneState, id: String, at: Map<String, ScenePoint>, straight: Boolean): List<Float> {
         val bonds = scene.bondsOf(id)
         val angles = bonds.map { angle(at.getValue(id), at.getValue(if (it.atomAId == id) it.atomBId else it.atomAId)) }.sorted()
         val third = 2f * PI.toFloat() / 3f
         return when {
             angles.isEmpty() -> listOf(-PI.toFloat() / 6f, PI.toFloat() / 6f)
-            angles.size == 1 && bonds[0].bondType == BondType.COVALENT_TRIPLE -> listOf(angles[0] + PI.toFloat())
+            angles.size == 1 && (straight || bonds[0].bondType == BondType.COVALENT_TRIPLE) -> listOf(angles[0] + PI.toFloat())
             angles.size == 1 -> listOf(angles[0] + third, angles[0] - third)
             else -> {
                 val gaps = angles.indices.map { i ->
@@ -198,6 +208,16 @@ object PartsLayout {
 
     /** Sets the pieces out in rows, using the split that lets them be drawn largest, centred in [width] × [height]. */
     fun arrange(scene: SceneState, width: Float, height: Float, maxScale: Float): Arranged {
+        val upright = arrangeUpright(scene, width, height, maxScale)
+        if (scene.atoms.size < LONG) return upright
+        // A long chain gets a quarter turn when that shows it clearly larger.
+        val turned = arrangeUpright(scene.copy(atoms = scene.atoms.map { it.copy(x = -it.y, y = it.x) }), width, height, maxScale)
+        return if (turned.scale > upright.scale * 1.15f) turned else upright
+    }
+
+    private const val LONG = 20
+
+    private fun arrangeUpright(scene: SceneState, width: Float, height: Float, maxScale: Float): Arranged {
         if (scene.atoms.isEmpty() || width <= 0f || height <= 0f) return Arranged(emptyMap(), maxScale)
         class Box(val ids: List<String>) {
             private val atoms = ids.map { scene.atom(it)!! }

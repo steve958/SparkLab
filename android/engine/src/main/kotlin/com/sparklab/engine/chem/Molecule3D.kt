@@ -74,6 +74,12 @@ object Molecule3D {
         return Rotated(x1, y2, z2)
     }
 
+    /**
+     * How far the camera stands from the centre (Å), for a mild perspective.
+     * Large molecules push it back, so no atom comes near or behind it.
+     */
+    fun cameraDistance(reach: Double): Double = maxOf(12.0, 3.0 * reach)
+
     /** Largest distance of any atom from the centre, for fitting the model into the view. */
     fun boundingRadius(atoms: List<Atom3D>): Double = atoms.maxOfOrNull { sqrt(it.x * it.x + it.y * it.y + it.z * it.z) } ?: 0.0
 

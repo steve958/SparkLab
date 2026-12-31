@@ -1,5 +1,6 @@
 package com.sparklab.engine.game
 
+import com.sparklab.engine.model.AtomGroup
 import com.sparklab.engine.model.BondGraph
 import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.Molecule
@@ -17,7 +18,15 @@ import com.sparklab.engine.model.SceneState
  * children's missions and the sandbox isn't affected.
  */
 object PartsBuilder {
-    private val VALENCE = mapOf("C" to 4, "N" to 3, "O" to 2, "S" to 2)
+    private val VALENCE = mapOf("C" to 4, "N" to 3, "O" to 2, "S" to 2, METAL to 2, "Phytyl" to 1)
+
+    /** The metal that sits in chlorophyll's ring. It never carries hydrogens. */
+    const val METAL = "Mg"
+
+    /** What a block of atoms (see AtomGroup) adds to the formula. */
+    private val GROUPS = mapOf("Phytyl" to mapOf("C" to 20, "H" to 39))
+
+    fun isGroup(symbol: String) = symbol in GROUPS
 
     fun valence(element: String): Int = VALENCE[element] ?: 0
 
@@ -25,6 +34,8 @@ object PartsBuilder {
         get() = when (this) {
             BondType.COVALENT_DOUBLE -> 2
             BondType.COVALENT_TRIPLE -> 3
+            // A nitrogen lending its electron pair to the metal keeps all its own bonds.
+            BondType.IONIC -> 0
             else -> 1
         }
 
@@ -32,7 +43,7 @@ object PartsBuilder {
 
     /** Hydrogens on the atom: the bonds it hasn't used. */
     fun hydrogens(scene: SceneState, atomId: String): Int =
-        scene.atom(atomId)?.let { (valence(it.elementId) - used(scene, atomId)).coerceAtLeast(0) } ?: 0
+        scene.atom(atomId)?.takeIf { it.elementId != METAL }?.let { (valence(it.elementId) - used(scene, atomId)).coerceAtLeast(0) } ?: 0
 
     /** "CH₃", "NH", "O"; a lone oxygen or sulfur is written the usual way round, "H₂O". */
     fun label(scene: SceneState, atomId: String): String {
@@ -48,8 +59,9 @@ object PartsBuilder {
     /** The atom that has no bond left for joining [a] and [b], or null when they can join. */
     fun fullAtom(scene: SceneState, a: String, b: String): String? = listOf(a, b).firstOrNull { hydrogens(scene, it) == 0 }
 
-    /** Bond types this bond could have, given what else its atoms hold. Always includes its own. */
+    /** Bond types this bond could have, given what else its atoms hold. Always includes its own, except for the metal's bonds, which can't change. */
     fun choices(scene: SceneState, bond: SceneBond): List<BondType> {
+        if (holdsMetal(scene, bond)) return emptyList()
         val room = bond.bondType.sticks + minOf(hydrogens(scene, bond.atomAId), hydrogens(scene, bond.atomBId))
         return listOf(BondType.COVALENT_SINGLE, BondType.COVALENT_DOUBLE, BondType.COVALENT_TRIPLE).filter { it.sticks <= room }
     }
@@ -58,7 +70,7 @@ object PartsBuilder {
     fun spawn(part: MoleculePart, atomicNumber: (String) -> Int, newId: () -> String): Pair<List<SceneAtom>, List<SceneBond>> {
         val atoms = part.nodes.mapIndexed { i, e ->
             val n = atomicNumber(e)
-            SceneAtom(newId(), e, part.coords[i][0] * PartsLayout.BOND, part.coords[i][1] * PartsLayout.BOND, n, 0, n)
+            SceneAtom(newId(), e, part.coords[i][0] * PartsLayout.BOND, part.coords[i][1] * PartsLayout.BOND, n, 0, n, tag = part.tags[i])
         }
         val types = listOf(BondType.COVALENT_SINGLE, BondType.COVALENT_DOUBLE, BondType.COVALENT_TRIPLE)
         return atoms to part.bonds.map { (a, b, order) -> SceneBond(newId(), atoms[a].id, atoms[b].id, types[order - 1]) }
@@ -67,9 +79,17 @@ object PartsBuilder {
     fun single(element: String) = MoleculePart(element, element, listOf(element), emptyList(), listOf(listOf(0f, 0f)))
 
     /** Atom counts in Hill order (C, H, then the alphabet), hydrogens included. Empty for an empty bench. */
-    fun formula(scene: SceneState): String = formula(
-        scene.atoms.groupingBy { it.elementId }.eachCount() + ("H" to scene.atoms.sumOf { hydrogens(scene, it.id) }),
-    )
+    fun formula(scene: SceneState): String = formula(counts(scene))
+
+    private fun counts(scene: SceneState): Map<String, Int> {
+        val out = HashMap<String, Int>()
+        fun add(element: String, n: Int) { if (n > 0) out[element] = (out[element] ?: 0) + n }
+        for (a in scene.atoms) {
+            GROUPS[a.elementId]?.forEach { (e, n) -> add(e, n) } ?: add(a.elementId, 1)
+            add("H", hydrogens(scene, a.id))
+        }
+        return out
+    }
 
     fun formula(molecule: Molecule): String = formula(molecule.allowedBondGraph.nodes.groupingBy { it.elementId }.eachCount())
 
@@ -99,8 +119,8 @@ object PartsBuilder {
         return when {
             pieces > 1 -> Check.Separate(pieces)
             yours != wanted -> {
-                val have = scene.atoms.groupingBy { it.elementId }.eachCount()
-                val need = heavyAtoms(target.allowedBondGraph).groupingBy { target.allowedBondGraph.nodes[it].elementId }.eachCount()
+                val have = counts(scene) - "H"
+                val need = target.allowedBondGraph.nodes.groupingBy { it.elementId }.eachCount() - "H"
                 if (have == need) Check.WrongHydrogens(yours, wanted) else Check.WrongFormula(yours, wanted)
             }
             forms(target).any { matches(skeleton(scene), it) } -> Check.Correct
@@ -144,13 +164,73 @@ object PartsBuilder {
 
     /** The target as authored, and its other correct drawings. */
     private fun forms(target: Molecule): List<Skeleton> {
-        val main = skeleton(target.allowedBondGraph)
+        val main = target.groups.fold(skeleton(target.allowedBondGraph)) { s, group -> collapse(s, group) }
         return listOf(main) + target.alternateBonds.map { changes ->
             val links = main.links.map { HashMap(it) }
             for ((a, b, order) in changes) { links[a][b] = order; links[b][a] = order }
             val elements = heavyAtoms(target.allowedBondGraph).map { target.allowedBondGraph.nodes[it].elementId }
             Skeleton(elements.mapIndexed { i, e -> e + (valence(e) - links[i].values.sum()) }, links)
         }
+    }
+
+    /** Replaces the group's atoms with one stand-in atom that keeps their bonds to the rest. */
+    private fun collapse(s: Skeleton, group: AtomGroup): Skeleton {
+        val inside = group.atoms.toSet()
+        val keep = s.labels.indices.filter { it !in inside }
+        val stand = keep.size
+        val index = keep.withIndex().associate { it.value to it.index }
+        val links = List(keep.size + 1) { HashMap<Int, Int>() }
+        for (i in keep) for ((j, order) in s.links[i]) {
+            val to = index[j] ?: stand
+            links[index.getValue(i)][to] = order
+            if (to == stand) links[stand][index.getValue(i)] = order
+        }
+        return Skeleton(keep.map { s.labels[it] } + "${group.symbol}0", links)
+    }
+
+    // --- Magnesium in the big ring, and water from sugars ---------------------
+
+    private fun holdsMetal(scene: SceneState, bond: SceneBond) =
+        scene.atom(bond.atomAId)?.elementId == METAL || scene.atom(bond.atomBId)?.elementId == METAL
+
+    /** Every bond that goes when [bond] is cut: the metal lets go of all its nitrogens at once. */
+    fun cutWith(scene: SceneState, bond: SceneBond): List<SceneBond> {
+        val metal = listOf(bond.atomAId, bond.atomBId).firstOrNull { scene.atom(it)?.elementId == METAL } ?: return listOf(bond)
+        return scene.bondsOf(metal)
+    }
+
+    fun isMetal(scene: SceneState, atomId: String) = scene.atom(atomId)?.elementId == METAL
+
+    /**
+     * The nitrogens that would hold the metal [metalId] if it were dropped on
+     * any atom of a chlorin, given by [atomId]: its four ring nitrogens, with the bond each
+     * makes (plain where it gives up its hydrogen, IONIC, drawn dashed, where
+     * it lends a pair). Null when there is no free place for a metal.
+     */
+    fun metalSeats(scene: SceneState, metalId: String, atomId: String): Map<String, BondType>? {
+        if (scene.bondsOf(metalId).isNotEmpty()) return null
+        val piece = MoleculeShape.pieceOf(scene, atomId)
+        if (piece.any { isMetal(scene, it) }) return null
+        val seats = piece.filter { scene.atom(it)!!.elementId == "N" && scene.bondsOf(it).size == 2 }
+        if (seats.size != 4) return null
+        return seats.associateWith { if (hydrogens(scene, it) > 0) BondType.COVALENT_SINGLE else BondType.IONIC }
+    }
+
+    /** Two –OH groups about to join: [water] leaves with a hydrogen from the other, and [carbon] bonds to [bridge]. */
+    class Condensation(val water: String, val carbon: String, val bridge: String)
+
+    fun condensation(scene: SceneState, from: String, to: String): Condensation? {
+        fun carbonOf(id: String): String? {
+            if (scene.atom(id)?.elementId != "O" || hydrogens(scene, id) != 1) return null
+            val bond = scene.bondsOf(id).singleOrNull() ?: return null
+            return if (bond.atomAId == id) bond.atomBId else bond.atomAId
+        }
+        val a = carbonOf(from) ?: return null
+        val b = carbonOf(to) ?: return null
+        if (to in MoleculeShape.pieceOf(scene, from)) return null
+        // In sugars it is carbon 1 that loses its –OH.
+        val swap = scene.atom(a)?.tag != "1" && scene.atom(b)?.tag == "1"
+        return if (swap) Condensation(to, b, from) else Condensation(from, a, to)
     }
 
     /**

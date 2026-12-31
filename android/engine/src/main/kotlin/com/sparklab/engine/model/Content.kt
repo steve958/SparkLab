@@ -132,7 +132,13 @@ data class Molecule(
      * [from, to, order] bonds that differ.
      */
     val alternateBonds: List<List<List<Int>>> = emptyList(),
+    /** Atoms the player handles as one block, such as chlorophyll's long tail. */
+    val groups: List<AtomGroup> = emptyList(),
 )
+
+/** [symbol] stands in for an element symbol in the scene; [atoms] are the nodes it covers. */
+@Serializable
+data class AtomGroup(val symbol: String, val atoms: List<Int>)
 
 /**
  * A ready-made piece for the advanced missions, without hydrogens.
@@ -145,6 +151,8 @@ data class MoleculePart(
     val nodes: List<String>,
     val bonds: List<List<Int>>,
     val coords: List<List<Float>>,
+    /** Position numbers shown on some atoms ("4" on a glucose carbon), by node. */
+    val tags: Map<Int, String> = emptyMap(),
 )
 
 @Serializable
@@ -210,6 +218,10 @@ data class Mission(
     val explanationQuiz: ExplanationQuiz? = null,
     /** Set (maybe empty) for advanced missions, which are built from parts with automatic hydrogens. */
     val parts: List<String>? = null,
+    /** Single atoms on offer in an advanced mission; null means every allowed element. */
+    val looseElements: List<String>? = null,
+    /** Pieces join only by their –OH groups, releasing water (starch). */
+    val condense: Boolean = false,
     /** Written hints, mildest first (advanced missions; the others get theirs from the engine). */
     val hints: List<String> = emptyList(),
     /** The groups of a sorting mission. */

@@ -88,6 +88,11 @@
     <string name="android_parts_formula">Atomi se ne poklapaju: imaš %1$s, a cilj je %2$s.</string>
     <string name="android_parts_hydrogens">Samo se vodonici ne poklapaju: imaš %1$s, a cilj je %2$s. Svaka dvostruka veza ili prsten oduzima dva vodonika.</string>
     <string name="android_parts_isomer">Atomi su tačni, ali struktura nije: ovo je izomer. Ista formula, drugi molekul! Cilj: %1$s.</string>
+    <string name="android_parts_water">Izdvojeno molekula vode: %1$d</string>
+    <string name="android_parts_link_only">Prevuci od –OH jedne jedinice do –OH druge.</string>
+    <string name="android_parts_metal">Magnezijum staje samo između četiri azota velikog prstena.</string>
+    <string name="android_parts_brief">Prikaži zadatak</string>
+    <string name="android_parts_fit">Prikaži sve</string>
 
     <!-- Sorting missions: sort/SortScreen.kt -->
     <string name="android_sort_progress">Kartica %1$d od %2$d</string>
