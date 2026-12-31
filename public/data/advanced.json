@@ -3,7 +3,7 @@
     {
       "worldId": "advanced",
       "name": "Advanced: Molecules of Life",
-      "description": "College-level molecules from everyday life. Ages 15 and up.",
+      "description": "Extra-hard missions with molecules from everyday life, for when you want a challenge.",
       "ageBand": "15-16",
       "themeColor": "#0f766e",
       "unlockRequirements": [],
@@ -12,7 +12,7 @@
     {
       "worldId": "amino",
       "name": "Advanced: Amino Acids",
-      "description": "Build all 20 amino acids that make up proteins, then sort out the essential ones. Ages 15 and up.",
+      "description": "Extra-hard missions: build all 20 amino acids that make up proteins, then sort out the essential ones.",
       "ageBand": "15-16",
       "themeColor": "#b45309",
       "unlockRequirements": [],

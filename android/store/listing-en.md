@@ -23,7 +23,8 @@ ZOOM INSIDE THE ATOM
 • Spin molecules in 3D to see their real shapes.
 
 LEARN BY DOING
-• 30 missions across three worlds: Foundations, Core Chemistry and the Reactions Lab.
+• 56 missions across five worlds. Start with Foundations, Core Chemistry and the Reactions Lab.
+• Want a real challenge? Two bonus worlds have extra-hard missions: build caffeine, starch, chlorophyll and all 20 amino acids.
 • Balance reactions and see that atoms are never created or destroyed.
 • Smart hints notice what's going wrong and get more specific if a player is stuck.
 • A quick question after each mission checks understanding and earns the third star.

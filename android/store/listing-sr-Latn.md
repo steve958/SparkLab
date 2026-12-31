@@ -24,7 +24,8 @@ ZUMIRAJ U UNUTRAŠNJOST ATOMA
 • Okreći molekule u 3D i vidi njihov pravi oblik.
 
 UČENJE KROZ IGRU
-• 30 zadataka u tri sveta: Osnove, Osnovna hemija i Laboratorija reakcija.
+• 56 misija u pet svetova. Počni od Osnova, Osnovne hemije i Laboratorije reakcija.
+• Želiš pravi izazov? Dva dodatna sveta imaju izuzetno teške misije: napravi kofein, skrob, hlorofil i svih 20 aminokiselina.
 • Uravnoteži reakcije i vidi da se atomi nikad ne stvaraju niti nestaju.
 • Pametni saveti primećuju šta ne valja i postaju precizniji kada igrač zapne.
 • Kratko pitanje posle svakog zadatka proverava razumevanje i donosi treću zvezdicu.

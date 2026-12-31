@@ -32,7 +32,7 @@
 |---|---|---|
 | Child display name | IndexedDB (local) | Required to render the "Welcome back, X" UI |
 | Avatar color + accessory | IndexedDB | Customization |
-| Age band (8–10 / 11–14) | IndexedDB | Picks the right curriculum band |
+| Age band (8–10 / 11–14 / 15+) | IndexedDB | Picks the right curriculum band and the suggested mission |
 | Mission progress (stars, attempts, completion timestamps) | IndexedDB | Resumes play, surfaces next quest |
 | Discoveries (notebook entries) | IndexedDB | Powers `/notebook` |
 | Badges earned | IndexedDB | Powers `/badges` |
@@ -183,8 +183,29 @@ Play's *6–8*, *9–12* and *13–15* groups. Including any group under 13 puts
 | No transmission of device identifiers (Android ID, AAID, IMEI) from children | ✅ None accessed (verified above) |
 | No precise location | ✅ Not requested |
 | Content appropriate for children; no sharing or chat | ✅ No user-generated content shared, no chat (a permanent out-of-scope rule in the roadmap) |
-| Neutral age screen if the app also targets adults | n/a: child-directed. The parent area is behind an account gate, not an age screen. |
+| Neutral age screen for a mixed audience | ⏳ Confirm. See *Advanced worlds* below. Nothing in the app depends on age (no ads, no data sent, nothing locked), so there is nothing for a screen to protect. |
 | Privacy policy **URL** on the store listing | ⏳ The web app now serves the full notice, including an "If you use the Android app" section, as static HTML at **`/privacy/policy`**. Once the web app is deployed, that URL is the one to give Play. Depends on the operator/hosting decision. |
+
+**Advanced worlds (checked against the live policy pages on 2026-12-31).** Two extra-hard worlds were
+added, open to everyone, including a mission that builds ethanol. Their descriptions speak of difficulty, not
+age, so they don't suggest content unsuitable for children.
+
+- *Ethanol is allowed.* The [Families Policy](https://support.google.com/googleplay/android-developer/answer/9893335) bans apps that "glamorize the use of alcohol, tobacco or controlled substances", and
+  [Inappropriate Content](https://support.google.com/googleplay/android-developer/answer/9878810) bans "depicting or encouraging the use or sale of alcohol or tobacco to minors". The mission shows a structure
+  and names hand sanitiser and fuel. **Rule for content: never mention drinking, drinks or being drunk.**
+- *Everything a child can open must suit children.* The advanced worlds are open to all, so all their texts
+  must stay suitable for the youngest players. They are today; difficulty is the only difference.
+- *The rating is the open risk.* [PEGI](https://pegi.info/what-do-the-labels-mean) gives games that refer to or depict the **use** of illegal drugs, alcohol or
+  tobacco PEGI 16 or 18. We have a molecule, not use, but no page says how a neutral mention is treated, and
+  the questionnaire's wording was not seen. Fill it in early, on the internal test track. If ethanol raises the
+  rating, replace that one mission rather than answer inaccurately.
+- *Store listing and declared audience must agree.* Google [may review and correct the declared audience](https://support.google.com/googleplay/android-developer/answer/9867159). Present
+  the app as made for 8–14 with extra-hard missions, not as an app for students and adults.
+- *Neutral age screen.* The Families Policy says mixed-audience apps "must include a neutral age screen to
+  ensure children only see non-personalized ads"; the reason given is ads, which we don't have, but no page
+  states an exemption. Ask Play support if older groups are ever added to the declaration.
+- *US state age laws.* Google "doesn't mandate" its Age Signals API and leaves it to developers to decide
+  whether the laws apply. Question for the legal review.
 
 **Data safety form (proposed answers, to be confirmed by the advisor)**
 
@@ -197,7 +218,7 @@ Play's *6–8*, *9–12* and *13–15* groups. Including any group under 13 puts
 
 **Content rating (IARC questionnaire).** No violence, no user-to-user interaction, no sharing of
 location or personal information, no purchases, no gambling. The expected outcome is the lowest rating
-band ("Everyone" / PEGI 3), to be confirmed when the questionnaire is filled in.
+band ("Everyone" / PEGI 3), to be confirmed when the questionnaire is filled in; ethanol is the one thing that could change it (see *Advanced worlds*).
 
 **Optional: Teacher Approved.** Play's teacher-review programme for kids' apps fits the product. Apply
 once the app is in production with a hosted privacy policy.

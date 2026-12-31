@@ -82,8 +82,8 @@ CI run number becomes the `versionCode`, so it always increases.
 | Privacy policy | `https://<host>/privacy/policy` | decision above |
 | Ads | **No, my app does not contain ads** | `compliance/posture.md` (verified) |
 | App access | **All functionality is available without special access.** The grown-up dashboard asks the parent to create a local account on first use; no credentials are needed from us. | |
-| Target audience | Ages **6–8, 9–12, 13–15** (product is 8–14). This puts the app under the **Families Policy**. Not appealing to under-5s. | posture → Families checklist (all ✅ except the URL) |
-| Content rating (IARC) | Category *Education*; no violence, sexuality, language, controlled substances, gambling, user interaction, location sharing or purchases. Expect *Everyone* / PEGI 3. | posture → Content rating |
+| Target audience | Ages **6–8, 9–12, 13–15** (made for 8–14; the advanced worlds are an extra for older players). This puts the app under the **Families Policy**. Not appealing to under-5s. Don't add 18+ unless the app is really marketed to adults too. | posture → Families checklist and *Advanced worlds* |
+| Content rating (IARC) | Category *Education*; no violence, sexuality, language, gambling, user interaction, location sharing or purchases. **Read the alcohol/drugs questions closely** and answer them truthfully: the app has ethanol as a molecule to build, with no drinking. Aim: *Everyone* / PEGI 3. If the result is higher, see posture before publishing. | posture → *Advanced worlds* |
 | Data safety | **No data collected, no data shared** (nothing leaves the device; no network permission). Deletion: in-app *Delete all data*. | posture → Data safety |
 | Government / financial / health apps | No | |
 | News app | No | |
@@ -120,4 +120,5 @@ changes noticeably.
 
 - **Target API level:** Play requires new apps and updates to target a recent API level, rising every August. The app targets **36** (`targetSdk` in `gradle/libs.versions.toml`); plan the move to 37 before Play's August 2027 deadline.
 - **Families Policy:** re-read it before each major release; any new SDK must be Families self-certified (better: none).
+- **US state age laws** (Texas and others): Google verifies ages and offers the Play Age Signals API, but doesn't require apps to use it. Whether a law puts duties on this app is a question for the advisor. Check [Google's page](https://support.google.com/googleplay/android-developer/answer/16569691) before each major release.
 - **Data safety:** update the form whenever data handling changes (for example, if cloud sync or teacher mode ever arrive).

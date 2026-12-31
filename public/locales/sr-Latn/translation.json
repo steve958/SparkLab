@@ -415,11 +415,11 @@
       },
       "advanced": {
         "name": "Napredno: molekuli života",
-        "description": "Molekuli iz svakodnevnog života, na nivou fakulteta. Uzrast od 15 godina."
+        "description": "Izuzetno teške misije sa molekulima iz svakodnevnog života, za one koji vole izazov."
       },
       "amino": {
         "name": "Napredno: aminokiseline",
-        "description": "Napravi svih 20 aminokiselina, pa izdvoj esencijalne. Uzrast od 15 godina."
+        "description": "Izuzetno teške misije: napravi svih 20 aminokiselina, pa izdvoj esencijalne."
       }
     },
     "missions": {
