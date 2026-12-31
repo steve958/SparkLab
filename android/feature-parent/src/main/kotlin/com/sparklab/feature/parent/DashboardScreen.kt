@@ -371,5 +371,5 @@ private fun com.sparklab.engine.model.AgeBand.label() = when (this) {
     com.sparklab.engine.model.AgeBand.AGES_6_7 -> "6-7"
     com.sparklab.engine.model.AgeBand.AGES_8_10 -> "8-10"
     com.sparklab.engine.model.AgeBand.AGES_11_14 -> "11-14"
-    com.sparklab.engine.model.AgeBand.AGES_15_16 -> "15-16"
+    com.sparklab.engine.model.AgeBand.AGES_15_16 -> "15+"
 }

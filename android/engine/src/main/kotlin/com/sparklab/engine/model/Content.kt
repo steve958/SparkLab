@@ -122,6 +122,23 @@ data class Molecule(
     val difficulty: Int,
     val uses3dTemplate: Boolean,
     val factKey: String,
+    /** Flat drawing, one [x, y] per node (advanced molecules; y points down). */
+    val coords2d: List<List<Float>>? = null,
+    /** Real shape in ångströms, one [x, y, z] per node (advanced molecules). */
+    val coords3d: List<List<Double>>? = null,
+)
+
+/**
+ * A ready-made piece for the advanced missions, without hydrogens.
+ * [bonds] are [from, to, order]; [coords] are in bond lengths, y down.
+ */
+@Serializable
+data class MoleculePart(
+    val partId: String,
+    val name: String,
+    val nodes: List<String>,
+    val bonds: List<List<Int>>,
+    val coords: List<List<Float>>,
 )
 
 @Serializable
@@ -185,6 +202,10 @@ data class Mission(
     val ageBand: AgeBand,
     val prerequisites: List<String>,
     val explanationQuiz: ExplanationQuiz? = null,
+    /** Set (maybe empty) for advanced missions, which are built from parts with automatic hydrogens. */
+    val parts: List<String>? = null,
+    /** Written hints, mildest first (advanced missions; the others get theirs from the engine). */
+    val hints: List<String> = emptyList(),
 )
 
 @Serializable

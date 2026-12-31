@@ -20,7 +20,7 @@ object ContentValidator {
         }
 
         val moleculeIds = HashSet<String>()
-        for (mol in bundle.molecules) {
+        for (mol in bundle.molecules + bundle.advancedMolecules) {
             if (!moleculeIds.add(mol.moleculeId)) errors += "Duplicate molecule ID: ${mol.moleculeId}"
         }
 
@@ -34,6 +34,9 @@ object ContentValidator {
             if (mission.worldId !in worldIds) errors += "Mission ${mission.missionId} references unknown world ${mission.worldId}"
             for (molId in mission.allowedMolecules) {
                 if (molId !in moleculeIds) errors += "Mission ${mission.missionId} references unknown molecule $molId"
+            }
+            for (part in mission.parts.orEmpty()) {
+                if (bundle.partById(part) == null) errors += "Mission ${mission.missionId} references unknown part $part"
             }
         }
 
@@ -65,7 +68,7 @@ object ContentValidator {
                 if (sym !in elementSymbols) warnings += "Mission ${mission.missionId} allows unknown element $sym"
             }
         }
-        for (mol in bundle.molecules) {
+        for (mol in bundle.molecules + bundle.advancedMolecules) {
             val n = mol.allowedBondGraph.nodes.size
             for (e in mol.allowedBondGraph.edges) {
                 if (e.from !in 0 until n || e.to !in 0 until n) {

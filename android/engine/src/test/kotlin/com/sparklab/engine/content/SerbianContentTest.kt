@@ -37,15 +37,18 @@ class SerbianContentTest {
 
     @Test fun `every name, badge, quiz and explanation has a Serbian text`() {
         assertEquals(en.elements.map { it.symbol }.toSet(), section("elements").keys)
-        assertEquals(en.molecules.map { it.moleculeId }.toSet(), section("molecules").keys)
+        val molecules = (en.molecules + en.advancedMolecules).map { it.moleculeId }
+        assertEquals(molecules.toSet(), section("molecules").keys)
+        assertEquals(en.parts.map { it.partId }.toSet(), section("parts").keys)
         assertEquals(en.badges.map { it.badgeId }.toSet(), section("badges").keys)
-        assertEquals((en.molecules.map { it.moleculeId } + en.reactions.map { it.reactionId }).toSet(), section("explanations").keys)
+        assertEquals((molecules + en.reactions.map { it.reactionId }).toSet(), section("explanations").keys)
         assertEquals("Vodonik", sr.elementBySymbol("H")!!.name)
         assertEquals("Voda", sr.moleculeById("water")!!.displayName)
         en.badges.zip(sr.badges) { a, b -> assertNotEquals(a.title, b.title); assertNotEquals(a.description, b.description) }
         for (m in en.missions) {
             val t = sr.missionById(m.missionId)!!
             assertNotEquals(m.title, t.title); assertNotEquals(m.brief, t.brief)
+            m.hints.zip(t.hints) { a, b -> assertNotEquals(a, b, m.missionId) }
             val q = m.explanationQuiz ?: continue
             assertNotEquals(q.question, t.explanationQuiz!!.question, m.missionId)
             assertEquals(q.options.size, t.explanationQuiz!!.options.size)

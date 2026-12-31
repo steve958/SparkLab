@@ -1,0 +1,330 @@
+{
+  "worlds": [
+    {
+      "worldId": "advanced",
+      "name": "Advanced: Molecules of Life",
+      "description": "College-level molecules: amino acids, caffeine and more. Ages 15 and up.",
+      "ageBand": "15-16",
+      "themeColor": "#0f766e",
+      "unlockRequirements": [],
+      "missionIds": ["a01_ethanol", "a02_glycine", "a03_alanine", "a04_caffeine"]
+    }
+  ],
+  "missions": [
+    {
+      "missionId": "a01_ethanol",
+      "worldId": "advanced",
+      "title": "Build Ethanol",
+      "brief": "Build the alcohol C₂H₆O. Place only carbon and oxygen: the hydrogens fill in by themselves. Watch out: the same atoms can also make a different molecule.",
+      "objectiveType": "build-molecule",
+      "allowedElements": ["C", "O", "H"],
+      "allowedMolecules": ["ethanol"],
+      "successConditions": [{"type": "build-molecule", "targetMoleculeId": "ethanol"}],
+      "hintSetId": "",
+      "estimatedMinutes": 4,
+      "standardsTags": [],
+      "teacherNotes": "",
+      "difficulty": 3,
+      "ageBand": "15-16",
+      "prerequisites": [],
+      "explanationQuiz": {
+        "question": "What makes ethanol an alcohol?",
+        "options": ["An –OH group on a carbon", "A double bond between carbon and oxygen", "An oxygen between two carbons"],
+        "correctIndex": 0
+      },
+      "parts": [],
+      "hints": [
+        "You need two carbons and one oxygen, joined in one chain.",
+        "An alcohol has an –OH group, so the oxygen must sit at the end of the chain.",
+        "Join carbon to carbon, then the oxygen to one of them: CH₃–CH₂–OH."
+      ]
+    },
+    {
+      "missionId": "a02_glycine",
+      "worldId": "advanced",
+      "title": "Build Glycine",
+      "brief": "Glycine is the smallest amino acid. Build an amino group (NH₂) and a carboxylic acid group (COOH) on the same carbon.",
+      "objectiveType": "build-molecule",
+      "allowedElements": ["C", "N", "O", "H"],
+      "allowedMolecules": ["glycine"],
+      "successConditions": [{"type": "build-molecule", "targetMoleculeId": "glycine"}],
+      "hintSetId": "",
+      "estimatedMinutes": 5,
+      "standardsTags": [],
+      "teacherNotes": "",
+      "difficulty": 3,
+      "ageBand": "15-16",
+      "prerequisites": [],
+      "explanationQuiz": {
+        "question": "Which two groups give amino acids their name?",
+        "options": ["An amino group and a carboxylic acid group", "An amino group and an alcohol group", "Two carboxylic acid groups"],
+        "correctIndex": 0
+      },
+      "parts": [],
+      "hints": [
+        "You need two carbons, one nitrogen and two oxygens.",
+        "One carbon carries the nitrogen. The other carries both oxygens.",
+        "In COOH one oxygen has a double bond to carbon and the other is –OH. Tap a bond to make it double."
+      ]
+    },
+    {
+      "missionId": "a03_alanine",
+      "worldId": "advanced",
+      "title": "Build Alanine",
+      "brief": "Alanine has the same backbone as glycine, plus one methyl group (CH₃) as a side chain. Put it in the right place.",
+      "objectiveType": "build-molecule",
+      "allowedElements": ["C", "N", "O", "H"],
+      "allowedMolecules": ["alanine"],
+      "successConditions": [{"type": "build-molecule", "targetMoleculeId": "alanine"}],
+      "hintSetId": "",
+      "estimatedMinutes": 6,
+      "standardsTags": [],
+      "teacherNotes": "",
+      "difficulty": 4,
+      "ageBand": "15-16",
+      "prerequisites": [],
+      "explanationQuiz": {
+        "question": "Which part differs from one amino acid to the next?",
+        "options": ["The side chain", "The amino group", "The carboxylic acid group"],
+        "correctIndex": 0
+      },
+      "parts": [],
+      "hints": [
+        "Start with glycine: an amino group and a COOH group on the same carbon.",
+        "The side chain grows from the carbon between NH₂ and COOH.",
+        "Add a third carbon to that middle carbon. It becomes CH₃ and the middle one becomes CH."
+      ]
+    },
+    {
+      "missionId": "a04_caffeine",
+      "worldId": "advanced",
+      "title": "Build Caffeine",
+      "brief": "Caffeine is two rings that share a side, with three methyl groups. Start with the ring, close the second ring with the bridge, then add the methyls.",
+      "objectiveType": "build-molecule",
+      "allowedElements": ["C", "H", "N", "O"],
+      "allowedMolecules": ["caffeine"],
+      "successConditions": [{"type": "build-molecule", "targetMoleculeId": "caffeine"}],
+      "hintSetId": "",
+      "estimatedMinutes": 9,
+      "standardsTags": [],
+      "teacherNotes": "",
+      "difficulty": 5,
+      "ageBand": "15-16",
+      "prerequisites": [],
+      "explanationQuiz": {
+        "question": "Theobromine, found in cocoa, is caffeine with one methyl group fewer. How many does it have?",
+        "options": ["2", "3", "1"],
+        "correctIndex": 0
+      },
+      "parts": ["uracil_ring", "n_c_n_bridge"],
+      "hints": [
+        "Add one ring, one bridge and three single carbons.",
+        "The bridge joins the two ring carbons that share a double bond. Its =N end goes next to the ring nitrogen.",
+        "Every nitrogen that still has a hydrogen needs a methyl group. That makes three."
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "partId": "uracil_ring",
+      "name": "Ring",
+      "nodes": ["N", "C", "N", "C", "C", "C", "O", "O"],
+      "bonds": [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 2], [4, 5, 1], [5, 0, 1], [1, 6, 2], [5, 7, 2]],
+      "coords": [[0.0, -1.0], [0.866, -0.5], [0.866, 0.5], [0.0, 1.0], [-0.866, 0.5], [-0.866, -0.5], [1.732, -1.0], [-1.732, -1.0]]
+    },
+    {
+      "partId": "n_c_n_bridge",
+      "name": "N–C=N bridge",
+      "nodes": ["N", "C", "N"],
+      "bonds": [[0, 1, 1], [1, 2, 2]],
+      "coords": [[-0.866, 0.25], [0, -0.25], [0.866, 0.25]]
+    }
+  ],
+  "molecules": [
+    {
+      "moleculeId": "ethanol",
+      "displayName": "Ethanol",
+      "formulaHill": "C2H6O",
+      "ageBand": "15-16",
+      "allowedBondGraph": {
+        "nodes": [
+          {"elementId": "O"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"},
+          {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}
+        ],
+        "edges": [
+          {"from": 0, "to": 1, "type": "covalent-single"}, {"from": 0, "to": 8, "type": "covalent-single"},
+          {"from": 1, "to": 2, "type": "covalent-single"}, {"from": 1, "to": 3, "type": "covalent-single"},
+          {"from": 1, "to": 4, "type": "covalent-single"}, {"from": 2, "to": 5, "type": "covalent-single"},
+          {"from": 2, "to": 6, "type": "covalent-single"}, {"from": 2, "to": 7, "type": "covalent-single"}
+        ]
+      },
+      "coords2d": [[3.732, -0.25], [2.866, 0.25], [2.0, -0.25], [2.467, 0.725], [3.265, 0.725], [2.31, -0.787], [1.463, -0.56], [1.69, 0.287], [4.269, 0.06]],
+      "coords3d": [
+        [-1.171, 0.3, 0.0], [-0.046, -0.567, 0.0], [1.218, 0.267, 0.0], [-0.096, -1.212, 0.882], [-0.095, -1.194, -0.895],
+        [2.105, -0.372, -0.018], [1.243, 0.931, -0.87], [1.262, 0.905, 0.889], [-1.129, 0.836, 0.81]
+      ],
+      "synonyms": ["ethyl alcohol"],
+      "difficulty": 3,
+      "uses3dTemplate": false,
+      "factKey": "fact_ethanol"
+    },
+    {
+      "moleculeId": "glycine",
+      "displayName": "Glycine",
+      "formulaHill": "C2H5NO2",
+      "ageBand": "15-16",
+      "allowedBondGraph": {
+        "nodes": [
+          {"elementId": "O"}, {"elementId": "O"}, {"elementId": "N"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "H"},
+          {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}
+        ],
+        "edges": [
+          {"from": 0, "to": 4, "type": "covalent-single"}, {"from": 0, "to": 9, "type": "covalent-single"},
+          {"from": 1, "to": 4, "type": "covalent-double"}, {"from": 2, "to": 3, "type": "covalent-single"},
+          {"from": 2, "to": 7, "type": "covalent-single"}, {"from": 2, "to": 8, "type": "covalent-single"},
+          {"from": 3, "to": 4, "type": "covalent-single"}, {"from": 3, "to": 5, "type": "covalent-single"},
+          {"from": 3, "to": 6, "type": "covalent-single"}
+        ]
+      },
+      "coords2d": [
+        [2.537, -0.75], [3.403, 0.75], [5.135, -0.25], [4.269, -0.75], [3.403, -0.25], [4.668, -1.225], [3.87, -1.225], [5.672, -0.56],
+        [5.135, 0.37], [2.0, -0.44]
+      ],
+      "coords3d": [
+        [-1.649, 0.657, -0.01], [-0.484, -1.293, -0.001], [1.901, -0.081, -0.009], [0.734, 0.787, 0.008], [-0.502, -0.069, 0.012],
+        [0.733, 1.421, -0.882], [0.746, 1.409, 0.907], [1.874, -0.684, -0.83], [1.889, -0.697, 0.803], [-2.445, 0.084, -0.026]
+      ],
+      "synonyms": ["aminoacetic acid"],
+      "difficulty": 3,
+      "uses3dTemplate": false,
+      "factKey": "fact_glycine"
+    },
+    {
+      "moleculeId": "alanine",
+      "displayName": "Alanine",
+      "formulaHill": "C3H7NO2",
+      "ageBand": "15-16",
+      "allowedBondGraph": {
+        "nodes": [
+          {"elementId": "O"}, {"elementId": "O"}, {"elementId": "N"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "C"},
+          {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"},
+          {"elementId": "H"}
+        ],
+        "edges": [
+          {"from": 0, "to": 5, "type": "covalent-single"},
+          {"from": 0, "to": 12, "type": "covalent-single"},
+          {"from": 1, "to": 5, "type": "covalent-double"},
+          {"from": 2, "to": 3, "type": "covalent-single"},
+          {"from": 2, "to": 10, "type": "covalent-single"},
+          {"from": 2, "to": 11, "type": "covalent-single"},
+          {"from": 3, "to": 4, "type": "covalent-single"},
+          {"from": 3, "to": 5, "type": "covalent-single"},
+          {"from": 3, "to": 6, "type": "covalent-single"},
+          {"from": 4, "to": 7, "type": "covalent-single"},
+          {"from": 4, "to": 8, "type": "covalent-single"},
+          {"from": 4, "to": 9, "type": "covalent-single"}
+        ]
+      },
+      "coords2d": [
+        [5.135, 0.25], [4.269, -1.25], [2.537, -0.25], [3.403, 0.25], [3.403, 1.25], [4.269, -0.25], [3.403, -0.37], [2.783, 1.25],
+        [3.403, 1.87], [4.023, 1.25], [2.0, 0.06], [2.537, -0.87], [5.672, -0.06]
+      ],
+      "coords3d": [
+        [1.457, -1.044, 0.268], [1.249, 1.117, -0.405], [-1.411, 1.151, 0.182], [-0.709, -0.114, 0.394], [-1.335, -1.2, -0.47],
+        [0.747, 0.09, 0.031], [-0.767, -0.374, 1.456], [-0.858, -2.17, -0.288], [-2.402, -1.313, -0.252], [-1.225, -0.98, -1.538],
+        [-2.392, 1.042, 0.438], [-1.407, 1.387, -0.81], [2.406, -0.934, 0.045]
+      ],
+      "synonyms": [],
+      "difficulty": 4,
+      "uses3dTemplate": false,
+      "factKey": "fact_alanine"
+    },
+    {
+      "moleculeId": "caffeine",
+      "displayName": "Caffeine",
+      "formulaHill": "C8H10N4O2",
+      "ageBand": "15-16",
+      "allowedBondGraph": {
+        "nodes": [
+          {"elementId": "O"}, {"elementId": "O"}, {"elementId": "N"}, {"elementId": "N"}, {"elementId": "N"}, {"elementId": "N"},
+          {"elementId": "C"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "C"}, {"elementId": "C"},
+          {"elementId": "C"}, {"elementId": "C"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"},
+          {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}, {"elementId": "H"}
+        ],
+        "edges": [
+          {"from": 0, "to": 8, "type": "covalent-double"},
+          {"from": 1, "to": 9, "type": "covalent-double"},
+          {"from": 2, "to": 7, "type": "covalent-single"},
+          {"from": 2, "to": 9, "type": "covalent-single"},
+          {"from": 2, "to": 11, "type": "covalent-single"},
+          {"from": 3, "to": 6, "type": "covalent-single"},
+          {"from": 3, "to": 10, "type": "covalent-single"},
+          {"from": 3, "to": 12, "type": "covalent-single"},
+          {"from": 4, "to": 8, "type": "covalent-single"},
+          {"from": 4, "to": 9, "type": "covalent-single"},
+          {"from": 4, "to": 13, "type": "covalent-single"},
+          {"from": 5, "to": 7, "type": "covalent-single"},
+          {"from": 5, "to": 10, "type": "covalent-double"},
+          {"from": 6, "to": 7, "type": "covalent-double"},
+          {"from": 6, "to": 8, "type": "covalent-single"},
+          {"from": 10, "to": 14, "type": "covalent-single"},
+          {"from": 11, "to": 15, "type": "covalent-single"},
+          {"from": 11, "to": 16, "type": "covalent-single"},
+          {"from": 11, "to": 17, "type": "covalent-single"},
+          {"from": 12, "to": 18, "type": "covalent-single"},
+          {"from": 12, "to": 19, "type": "covalent-single"},
+          {"from": 12, "to": 20, "type": "covalent-single"},
+          {"from": 13, "to": 21, "type": "covalent-single"},
+          {"from": 13, "to": 22, "type": "covalent-single"},
+          {"from": 13, "to": 23, "type": "covalent-single"}
+        ]
+      },
+      "coords2d": [
+        [3.732, -2.0], [2.0, 1.0], [3.732, 1.0], [5.544, -0.805], [2.866, -0.5], [5.544, 0.805], [4.598, -0.5], [4.598, 0.5], [3.732, -1.0],
+        [2.866, 0.5], [6.128, -0.0], [3.732, 2.0], [5.855, -1.755], [2.0, -1.0], [6.748, 0.0], [3.112, 2.0], [3.732, 2.62], [4.352, 2.0],
+        [6.444, -1.563], [6.048, -2.345], [5.266, -1.948], [2.31, -1.537], [1.463, -1.31], [1.69, -0.463]
+      ],
+      "coords3d": [
+        [0.47, 2.569, 0.001], [-3.127, -0.444, -0.0], [-0.969, -1.312, 0.0], [2.218, 0.141, -0.0], [-1.348, 1.08, -0.0],
+        [1.412, -1.937, 0.0], [0.858, 0.259, -0.001], [0.39, -1.026, -0.0], [0.031, 1.422, -0.001], [-1.906, -0.249, -0.0],
+        [2.503, -1.2, 0.0], [-1.428, -2.696, 0.001], [3.193, 1.206, 0.0], [-2.297, 2.188, 0.001], [3.516, -1.579, 0.001],
+        [-1.045, -3.197, -0.894], [-2.519, -2.76, 0.001], [-1.045, -3.196, 0.896], [4.199, 0.78, 0.0], [3.047, 1.809, -0.899],
+        [3.047, 1.808, 0.9], [-1.809, 3.165, -0.0], [-2.932, 2.103, 0.888], [-2.935, 2.102, -0.885]
+      ],
+      "synonyms": [],
+      "difficulty": 5,
+      "uses3dTemplate": false,
+      "factKey": "fact_caffeine"
+    }
+  ],
+  "strings": [
+    {
+      "stringKey": "explanation_ethanol",
+      "locale": "en",
+      "text": "Ethanol is an alcohol: a chain of two carbons ending in an –OH group. It is used in hand sanitiser and as fuel. Put the oxygen between the two carbons instead and the same atoms make dimethyl ether, which is a gas.",
+      "voiceoverRef": null,
+      "readingLevelBand": "15-16"
+    },
+    {
+      "stringKey": "explanation_glycine",
+      "locale": "en",
+      "text": "Glycine is the smallest amino acid. It has an amino group (NH₂) at one end and a carboxylic acid group (COOH) at the other. Its side chain is a single hydrogen. Your body can make it, so it is nonessential.",
+      "voiceoverRef": null,
+      "readingLevelBand": "15-16"
+    },
+    {
+      "stringKey": "explanation_alanine",
+      "locale": "en",
+      "text": "Alanine is glycine with a methyl group (CH₃) as its side chain. Every amino acid shares the same backbone, and the side chain makes each one different. Your body can make alanine, so it is nonessential.",
+      "voiceoverRef": null,
+      "readingLevelBand": "15-16"
+    },
+    {
+      "stringKey": "explanation_caffeine",
+      "locale": "en",
+      "text": "Caffeine is two joined rings with three methyl groups. It resembles adenosine, the signal that makes you sleepy, and blocks its receptors in the brain, so you feel more awake.",
+      "voiceoverRef": null,
+      "readingLevelBand": "15-16"
+    }
+  ]
+}

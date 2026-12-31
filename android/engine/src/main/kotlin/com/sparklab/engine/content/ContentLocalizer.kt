@@ -3,6 +3,7 @@ package com.sparklab.engine.content
 import com.sparklab.engine.model.ExplanationQuiz
 import com.sparklab.engine.model.MasteryPhase
 import com.sparklab.engine.model.Mission
+import com.sparklab.engine.model.Molecule
 import com.sparklab.engine.model.World
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -44,13 +45,16 @@ class ContentLocalizer private constructor(private val content: JsonObject?) {
         if (content == null) return bundle
         return bundle.copy(
             elements = bundle.elements.map { it.copy(name = lookup("elements", it.symbol) ?: it.name) },
-            molecules = bundle.molecules.map { it.copy(displayName = lookup("molecules", it.moleculeId) ?: it.displayName) },
+            molecules = bundle.molecules.map(::named),
+            advancedMolecules = bundle.advancedMolecules.map(::named),
+            parts = bundle.parts.map { it.copy(name = lookup("parts", it.partId) ?: it.name) },
             worlds = bundle.worlds.map { it.copy(name = worldName(it), description = worldDescription(it)) },
             badges = bundle.badges.map {
                 it.copy(title = lookup("badges", it.badgeId, "title") ?: it.title, description = lookup("badges", it.badgeId, "description") ?: it.description)
             },
             missions = bundle.missions.map { m ->
-                m.copy(title = missionTitle(m), brief = missionBrief(m), explanationQuiz = m.explanationQuiz?.let { quiz(m.missionId, it) })
+                m.copy(title = missionTitle(m), brief = missionBrief(m), explanationQuiz = m.explanationQuiz?.let { quiz(m.missionId, it) },
+                    hints = m.hints.mapIndexed { i, hint -> lookup("missions", m.missionId, "hints", "$i") ?: hint })
             },
             strings = bundle.strings.map { s ->
                 val translated = if (s.stringKey.startsWith(EXPLANATION)) lookup("explanations", s.stringKey.removePrefix(EXPLANATION)) else null
@@ -58,6 +62,8 @@ class ContentLocalizer private constructor(private val content: JsonObject?) {
             },
         )
     }
+
+    private fun named(m: Molecule) = m.copy(displayName = lookup("molecules", m.moleculeId) ?: m.displayName)
 
     /** All or nothing: a half-translated quiz would mix languages. */
     private fun quiz(missionId: String, quiz: ExplanationQuiz): ExplanationQuiz {

@@ -1,5 +1,11 @@
 package com.sparklab.engine.content
 
+import com.sparklab.engine.model.LocalizedString
+import com.sparklab.engine.model.Mission
+import com.sparklab.engine.model.Molecule
+import com.sparklab.engine.model.MoleculePart
+import com.sparklab.engine.model.World
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.decodeFromString
 
@@ -21,7 +27,19 @@ object ContentParser {
         const val STRINGS = "strings.json"
         const val BADGES = "badges.json"
         const val MASTERY_CHECKS = "mastery_checks.json"
+
+        /** The advanced world. The web app doesn't read this file (yet). */
+        const val ADVANCED = "advanced.json"
     }
+
+    @Serializable
+    private class Advanced(
+        val worlds: List<World>,
+        val missions: List<Mission>,
+        val parts: List<MoleculePart>,
+        val molecules: List<Molecule>,
+        val strings: List<LocalizedString>,
+    )
 
     /**
      * Unknown keys are ignored so the web can add fields first. Enum values
@@ -40,16 +58,19 @@ object ContentParser {
         readFile: (fileName: String) -> String,
         onWarning: (String) -> Unit = {},
     ): ContentBundle {
+        val advanced = json.decodeFromString<Advanced>(readFile(Files.ADVANCED))
         val bundle = ContentBundle(
             elements = json.decodeFromString(readFile(Files.ELEMENTS)),
             bondRules = json.decodeFromString(readFile(Files.BOND_RULES)),
             molecules = json.decodeFromString(readFile(Files.MOLECULES)),
             reactions = json.decodeFromString(readFile(Files.REACTIONS)),
-            missions = json.decodeFromString(readFile(Files.MISSIONS)),
-            worlds = json.decodeFromString(readFile(Files.WORLDS)),
-            strings = json.decodeFromString(readFile(Files.STRINGS)),
+            missions = json.decodeFromString<List<Mission>>(readFile(Files.MISSIONS)) + advanced.missions,
+            worlds = json.decodeFromString<List<World>>(readFile(Files.WORLDS)) + advanced.worlds,
+            strings = json.decodeFromString<List<LocalizedString>>(readFile(Files.STRINGS)) + advanced.strings,
             badges = json.decodeFromString(readFile(Files.BADGES)),
             masteryChecks = json.decodeFromString(readFile(Files.MASTERY_CHECKS)),
+            advancedMolecules = advanced.molecules,
+            parts = advanced.parts,
         )
         val errors = ContentValidator.validate(bundle)
         if (errors.isNotEmpty()) throw ContentValidationException(errors)

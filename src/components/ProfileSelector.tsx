@@ -11,6 +11,9 @@ import AvatarBuilder, {
   DEFAULT_AVATAR_ACCESSORY,
 } from "./AvatarBuilder";
 
+/** The oldest band is open-ended: it is also for college students. */
+const ageLabel = (band: AgeBand) => (band === "15-16" ? "15+" : band);
+
 export default function ProfileSelector() {
   const { t } = useTranslation();
   const profiles = useProgressStore((s) => s.profiles);
@@ -69,7 +72,7 @@ export default function ProfileSelector() {
               <div>
                 <div className="font-semibold">{profile.name}</div>
                 <div className="text-sm text-slate-500">
-                  {t("profile.age")} {profile.ageBand}
+                  {t("profile.age")} {ageLabel(profile.ageBand)}
                 </div>
               </div>
             </button>
@@ -115,7 +118,7 @@ export default function ProfileSelector() {
             {t("profile.age")}
           </label>
           <div className="flex gap-2">
-            {(["8-10", "11-14"] as AgeBand[]).map((band) => (
+            {(["8-10", "11-14", "15-16"] as AgeBand[]).map((band) => (
               <button
                 key={band}
                 onClick={() => setAgeBand(band)}
@@ -125,7 +128,7 @@ export default function ProfileSelector() {
                     : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                 }`}
               >
-                {band}
+                {ageLabel(band)}
               </button>
             ))}
           </div>

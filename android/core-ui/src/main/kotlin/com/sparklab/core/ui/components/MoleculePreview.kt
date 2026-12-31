@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.sparklab.core.ui.theme.tokenColor
 import com.sparklab.engine.game.MoleculeShape
+import com.sparklab.engine.game.PartsBuilder
 import com.sparklab.engine.model.BondGraph
 import com.sparklab.engine.model.BondType
 import com.sparklab.engine.model.Element
@@ -33,8 +34,9 @@ import kotlin.math.sqrt
  */
 @Composable
 fun MoleculePreview(molecule: Molecule, elementFor: (String) -> Element?, modifier: Modifier = Modifier) {
-    val graph = molecule.allowedBondGraph
-    val layout = remember(molecule.moleculeId) { MoleculeLayout.of(graph) }
+    // Advanced molecules bring their own drawing and are shown without hydrogens, as when building them.
+    val graph = remember(molecule) { if (molecule.coords2d == null) molecule.allowedBondGraph else PartsBuilder.withoutHydrogens(molecule.allowedBondGraph) }
+    val layout = remember(molecule) { molecule.coords2d?.let { MoleculeLayout.of(it.take(graph.nodes.size)) } ?: MoleculeLayout.of(graph) }
     val textMeasurer = rememberTextMeasurer()
     Canvas(modifier.clearAndSetSemantics {}) {
         val unit = size.minDimension / 100f
@@ -99,6 +101,16 @@ class MoleculeLayout private constructor(val positions: List<Offset>, val atomRa
     companion object {
         private const val RADIUS = 14f
         private const val GAP = 14f
+
+        /** A ready drawing (coords2d), scaled to the box. */
+        fun of(coords: List<List<Float>>): MoleculeLayout {
+            val midX = (coords.minOf { it[0] } + coords.maxOf { it[0] }) / 2
+            val midY = (coords.minOf { it[1] } + coords.maxOf { it[1] }) / 2
+            val span = maxOf(coords.maxOf { it[0] } - midX, coords.maxOf { it[1] } - midY)
+            // A bond is 1 long; atoms take a third of it.
+            val scale = minOf(28f, 48f / (span + 0.33f))
+            return MoleculeLayout(coords.map { (x, y) -> Offset(50f + (x - midX) * scale, 50f + (y - midY) * scale) }, 0.33f * scale)
+        }
 
         fun of(graph: BondGraph): MoleculeLayout {
             if (graph.nodes.isEmpty()) return MoleculeLayout(emptyList(), RADIUS)

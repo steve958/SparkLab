@@ -37,6 +37,13 @@ sealed interface CheckMessage {
     /** R.string.game_reaction_not_found */
     data object ReactionNotFound : CheckMessage
 
+    /** Advanced missions (R.string.android_parts_*): nothing built, several pieces, other atoms, or the same atoms joined differently. */
+    data object PartsEmpty : CheckMessage
+    data class PartsSeparate(val pieces: Int) : CheckMessage
+    data class PartsFormula(val yours: String, val target: String) : CheckMessage
+    data class PartsHydrogens(val yours: String, val target: String) : CheckMessage
+    data class PartsIsomer(val targetMoleculeId: String) : CheckMessage
+
     /** R.string.game_checking (objective types with no checker yet) */
     data object NotCheckable : CheckMessage
 }
@@ -67,7 +74,7 @@ object MissionValidator {
      */
     fun check(mission: Mission, scene: SceneState, content: ContentBundle, reactionCenterX: Float = 0f): MissionCheckResult =
         when (mission.objectiveType) {
-            MissionObjectiveType.BUILD_MOLECULE -> checkBuildMolecule(mission, scene, content)
+            MissionObjectiveType.BUILD_MOLECULE -> if (mission.parts != null) checkParts(mission, scene, content) else checkBuildMolecule(mission, scene, content)
             MissionObjectiveType.BUILD_ATOM -> checkBuildAtom(mission, scene)
             MissionObjectiveType.COUNT_ATOMS -> checkCountAtoms(mission, scene)
             MissionObjectiveType.RUN_REACTION -> checkReaction(mission, scene, content, reactionCenterX)
@@ -88,6 +95,19 @@ object MissionValidator {
     fun requiredMolecules(mission: Mission): List<String> =
         mission.successConditions.filterIsInstance<SuccessCondition.BuildMolecule>().map { it.targetMoleculeId }
             .ifEmpty { listOfNotNull(mission.allowedMolecules.firstOrNull()) }
+
+    private fun checkParts(mission: Mission, scene: SceneState, content: ContentBundle): MissionCheckResult {
+        val target = requiredMolecules(mission).firstOrNull()?.let(content::moleculeById)
+            ?: return MissionCheckResult(false, CheckMessage.NotCheckable)
+        return when (val result = PartsBuilder.check(scene, target)) {
+            PartsBuilder.Check.Correct -> MissionCheckResult(true, successMessage(mission)!!, listOf(target.moleculeId))
+            PartsBuilder.Check.Empty -> MissionCheckResult(false, CheckMessage.PartsEmpty)
+            is PartsBuilder.Check.Separate -> MissionCheckResult(false, CheckMessage.PartsSeparate(result.pieces))
+            is PartsBuilder.Check.WrongFormula -> MissionCheckResult(false, CheckMessage.PartsFormula(result.yours, result.target))
+            is PartsBuilder.Check.WrongHydrogens -> MissionCheckResult(false, CheckMessage.PartsHydrogens(result.yours, result.target))
+            PartsBuilder.Check.Isomer -> MissionCheckResult(false, CheckMessage.PartsIsomer(target.moleculeId))
+        }
+    }
 
     private fun checkBuildMolecule(mission: Mission, scene: SceneState, content: ContentBundle): MissionCheckResult {
         val required = requiredMolecules(mission)

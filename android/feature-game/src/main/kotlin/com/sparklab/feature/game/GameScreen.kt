@@ -91,6 +91,7 @@ import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.HintAction
 import com.sparklab.engine.model.MissionObjectiveType
 import com.sparklab.engine.model.SuccessCondition
+import com.sparklab.feature.game.parts.PartsScreen
 import com.sparklab.feature.game.reaction.ReactionChamberScreen
 import com.sparklab.feature.game.scene.AtomAccessibilityLayer
 import com.sparklab.feature.game.scene.SceneCanvas
@@ -103,7 +104,8 @@ import kotlin.random.Random
  * Mission screen: port of src/app/game/page.tsx + components/GameHUD.tsx
  * (top bar, element tray, canvas, hint panel, feedback toast, explanation
  * quiz, mission-complete overlay). Reaction missions use
- * [ReactionChamberScreen] instead of the web's split canvas.
+ * [ReactionChamberScreen] instead of the web's split canvas, and advanced
+ * missions use [PartsScreen].
  *
  * Not ported yet: rotate-phone nudge.
  */
@@ -138,6 +140,13 @@ fun GameScreen(
     val chamber = viewModel.chamber
     if (chamber != null) {
         ReactionChamberScreen(state, chamber, content, localizer.missionTitle(mission), localizer.missionBrief(mission), onBack, viewModel)
+        MissionDialogs(state, content, localizer, viewModel, onNextMission, onBack)
+        return
+    }
+
+    val partsTarget = mission.parts?.let { content.moleculeById(mission.allowedMolecules.first()) }
+    if (partsTarget != null) {
+        PartsScreen(state, mission, partsTarget, content, localizer.missionTitle(mission), localizer.missionBrief(mission), onBack, viewModel)
         MissionDialogs(state, content, localizer, viewModel, onNextMission, onBack)
         return
     }

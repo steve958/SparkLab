@@ -17,6 +17,8 @@ import com.sparklab.engine.game.BadgeEvalContext
 import com.sparklab.engine.game.BondPlan
 import com.sparklab.engine.game.CheckMessage
 import com.sparklab.engine.game.MissionValidator
+import com.sparklab.engine.game.PartsBuilder
+import com.sparklab.engine.game.PartsLayout
 import com.sparklab.engine.game.Progression
 import com.sparklab.engine.game.ReactionChamber
 import com.sparklab.engine.game.SceneCommand
@@ -38,6 +40,7 @@ import com.sparklab.engine.model.HintAction
 import com.sparklab.engine.model.Mission
 import com.sparklab.engine.model.MissionObjectiveType
 import com.sparklab.engine.model.MissionProgress
+import com.sparklab.engine.model.MoleculePart
 import com.sparklab.engine.model.PlayerProfile
 import com.sparklab.engine.model.SceneAtom
 import com.sparklab.engine.model.SceneBond
@@ -352,6 +355,7 @@ class GameViewModel @Inject constructor(
         updateScene { h ->
             val atom = h.scene.atom(atomId) ?: return@updateScene h
             val bonds = h.scene.bondsOf(atomId)
+            if (partsMode) return@updateScene h.execute(SceneCommand.RemoveAtom(atom, bonds))
             // What is left of the molecule takes its new shape.
             val neighbours = bonds.map { if (it.atomAId == atomId) it.atomBId else it.atomAId }
             SceneTidy.edit(h, listOf(SceneCommand.RemoveAtom(atom, bonds)), neighbours, ::atomRadius)
@@ -362,6 +366,7 @@ class GameViewModel @Inject constructor(
     fun deleteBond(bondId: String) {
         updateScene { h ->
             val bond = h.scene.bonds.firstOrNull { it.id == bondId } ?: return@updateScene h
+            if (partsMode) return@updateScene h.execute(SceneCommand.RemoveBond(bond))
             SceneTidy.edit(h, listOf(SceneCommand.RemoveBond(bond)), listOf(bond.atomAId, bond.atomBId), ::atomRadius)
         }
         _state.update { it.copy(contextMenu = null, selectedBondId = null) }
@@ -378,7 +383,7 @@ class GameViewModel @Inject constructor(
 
     fun undo() {
         sounds.play(Sfx.UI_CLICK)
-        if (chamber != null) clearHelp()
+        if (chamber != null || partsMode) clearHelp()
         updateScene(record = false) { it.undo() }
     }
 
@@ -391,7 +396,7 @@ class GameViewModel @Inject constructor(
     fun reset() {
         sounds.play(Sfx.UI_CLICK)
         startTime = System.currentTimeMillis()
-        if (chamber != null) clearHelp()
+        if (chamber != null || partsMode) clearHelp()
         _state.update { it.copy(history = SceneHistory(), selectedAtomId = null, selectedBondId = null, connectionHints = emptyMap(), contextMenu = null) }
         scheduleAutosave()
     }
@@ -532,6 +537,72 @@ class GameViewModel @Inject constructor(
         }
     }
 
+    // --- Advanced missions (parts, automatic hydrogens) -----------------------
+
+    private val partsMode get() = _state.value.mission?.parts != null
+
+    /** A tray card: drops one atom or ready-made part on the bench. */
+    fun addPart(part: MoleculePart) {
+        if (!canReact()) return
+        val (atoms, bonds) = PartsBuilder.spawn(part, { elementFor(it)?.atomicNumber ?: 0 }) { UUID.randomUUID().toString() }
+        clearHelp()
+        updateScene { it.execute(SceneCommand.Batch(atoms.map(SceneCommand::AddAtom) + bonds.map(SceneCommand::AddBond))) }
+        sounds.play(Sfx.ATOM_SPAWN)
+    }
+
+    /** Joins two atoms with a single bond, or strengthens the bond they already share. */
+    fun joinParts(from: String, to: String) {
+        if (!canReact()) return
+        val scene = _state.value.history.scene
+        val existing = PartsBuilder.bondBetween(scene, from, to)
+        if (existing != null) {
+            val choices = PartsBuilder.choices(scene, existing)
+            val next = choices.getOrNull(choices.indexOf(existing.bondType) + 1)
+            if (next != null) setBond(existing.id, next) else showFeedback(UiText.Res(R.string.android_bond_strongest), FeedbackType.INFO)
+            select(null)
+            return
+        }
+        val full = PartsBuilder.fullAtom(scene, from, to)?.let(scene::atom)
+        if (full != null) {
+            select(null)
+            showFeedback(
+                UiText.Res(R.string.android_parts_full, listOf(elementFor(full.elementId)?.name ?: full.elementId, PartsBuilder.valence(full.elementId))),
+                FeedbackType.ERROR,
+            )
+            return
+        }
+        clearHelp()
+        val add = SceneCommand.AddBond(SceneBond(UUID.randomUUID().toString(), from, to, BondType.COVALENT_SINGLE))
+        val moves = PartsLayout.join(add.apply(scene), from, to).map { (id, at) ->
+            scene.atom(id)!!.let { SceneCommand.MoveAtom(id, it.x, it.y, at.x, at.y) }
+        }
+        updateScene { it.execute(SceneCommand.Batch(listOf(add) + moves)) }
+        sounds.play(Sfx.BOND_FORM)
+        select(null)
+    }
+
+    fun onPartsAtomTap(atomId: String) {
+        if (!canReact()) return
+        when (val from = _state.value.selectedAtomId) {
+            null -> select(atomId)
+            atomId -> select(null)
+            else -> joinParts(from, atomId)
+        }
+    }
+
+    fun onPartsBondTap(bondId: String) {
+        if (canReact()) onBondTap(bondId)
+    }
+
+    /** The bond stays selected, so another choice is one tap away. */
+    fun setBond(bondId: String, type: BondType) {
+        val bond = _state.value.history.scene.bonds.firstOrNull { it.id == bondId } ?: return
+        if (!canReact() || bond.bondType == type) return
+        clearHelp()
+        updateScene { it.execute(SceneCommand.Batch(listOf(SceneCommand.RemoveBond(bond), SceneCommand.AddBond(bond.copy(bondType = type))))) }
+        sounds.play(Sfx.BOND_FORM)
+    }
+
     // --- Feedback & hints -----------------------------------------------------
 
     private fun showFeedback(text: UiText, type: FeedbackType) {
@@ -556,8 +627,12 @@ class GameViewModel @Inject constructor(
             _state.update { it.copy(hint = null) }
             return
         }
-        if (chamber != null) clearHelp()
+        if (chamber != null || partsMode) clearHelp()
         val hint = chamber?.let { chamberHint(it, s) }
+            ?: mission.hints.takeIf { it.isNotEmpty() }?.let { hints ->
+                val tier = minOf(s.hintsUsed, hints.lastIndex)
+                HintUi(UiText.Plain(hints[tier]), HintAction.EXPLAIN_CONCEPT, tier, emptyList())
+            }
             ?: generateAdaptiveHint(analysisContext(mission, s), s.hintsUsed, s.attempts).let { HintUi(engineText(it.text), it.action, it.tier, it.highlightAtomIds) }
         _state.update { it.copy(hint = hint, hintsUsed = it.hintsUsed + 1) }
         profile?.let { p ->
@@ -736,6 +811,11 @@ class GameViewModel @Inject constructor(
         is CheckMessage.CountAtomsFail -> UiText.Res(R.string.game_count_atoms_fail, listOf(have.toString(), element, target.toString()))
         is CheckMessage.WrongMolecule -> UiText.Res(R.string.game_wrong_molecule, listOf(displayName(builtMoleculeId), displayName(targetMoleculeId)))
         CheckMessage.ReactionNotFound -> UiText.Res(R.string.game_reaction_not_found)
+        CheckMessage.PartsEmpty -> UiText.Res(R.string.android_parts_empty)
+        is CheckMessage.PartsSeparate -> UiText.Res(R.string.android_parts_separate, listOf(pieces))
+        is CheckMessage.PartsFormula -> UiText.Res(R.string.android_parts_formula, listOf(yours, target))
+        is CheckMessage.PartsHydrogens -> UiText.Res(R.string.android_parts_hydrogens, listOf(yours, target))
+        is CheckMessage.PartsIsomer -> UiText.Res(R.string.android_parts_isomer, listOf(displayName(targetMoleculeId)))
         CheckMessage.NotCheckable -> UiText.Res(R.string.game_checking)
     }
 

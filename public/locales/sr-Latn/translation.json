@@ -381,6 +381,10 @@
       "reactions": {
         "name": "Laboratorija reakcija",
         "description": "Pomešaj. Zapali, sagori, razdvoji — gledaj kako se atomi preraspoređuju ali nikad ne nestaju."
+      },
+      "advanced": {
+        "name": "Napredno: molekuli života",
+        "description": "Molekuli na nivou fakulteta: aminokiseline, kofein i drugi. Uzrast od 15 godina."
       }
     },
     "missions": {
@@ -743,6 +747,74 @@
             "Gasovi vodonik i kiseonik"
           ]
         }
+      },
+      "a01_ethanol": {
+        "title": "Napravi etanol",
+        "brief": "Napravi alkohol C₂H₆O. Postavi samo ugljenik i kiseonik: vodonici se dodaju sami. Pazi: isti atomi mogu da naprave i drugi molekul.",
+        "hints": [
+          "Potrebna su ti dva ugljenika i jedan kiseonik, spojeni u jedan lanac.",
+          "Alkohol ima –OH grupu, pa kiseonik mora da bude na kraju lanca.",
+          "Spoji ugljenik sa ugljenikom, a zatim kiseonik sa jednim od njih: CH₃–CH₂–OH."
+        ],
+        "quiz": {
+          "question": "Šta etanol čini alkoholom?",
+          "options": [
+            "–OH grupa na ugljeniku",
+            "Dvostruka veza između ugljenika i kiseonika",
+            "Kiseonik između dva ugljenika"
+          ]
+        }
+      },
+      "a02_glycine": {
+        "title": "Napravi glicin",
+        "brief": "Glicin je najmanja aminokiselina. Napravi amino grupu (NH₂) i karboksilnu grupu (COOH) na istom ugljeniku.",
+        "hints": [
+          "Potrebna su ti dva ugljenika, jedan azot i dva kiseonika.",
+          "Jedan ugljenik nosi azot. Drugi nosi oba kiseonika.",
+          "U COOH grupi jedan kiseonik ima dvostruku vezu sa ugljenikom, a drugi je –OH. Dodirni vezu da postane dvostruka."
+        ],
+        "quiz": {
+          "question": "Po kojim grupama su aminokiseline dobile ime?",
+          "options": [
+            "Po amino grupi i karboksilnoj grupi",
+            "Po amino grupi i alkoholnoj grupi",
+            "Po dve karboksilne grupe"
+          ]
+        }
+      },
+      "a03_alanine": {
+        "title": "Napravi alanin",
+        "brief": "Alanin ima istu osnovu kao glicin i jednu metil grupu (CH₃) kao bočni niz. Stavi je na pravo mesto.",
+        "hints": [
+          "Počni od glicina: amino grupa i COOH grupa na istom ugljeniku.",
+          "Bočni niz raste iz ugljenika između NH₂ i COOH.",
+          "Dodaj treći ugljenik na taj srednji ugljenik. On postaje CH₃, a srednji postaje CH."
+        ],
+        "quiz": {
+          "question": "Koji deo se razlikuje od jedne aminokiseline do druge?",
+          "options": [
+            "Bočni niz",
+            "Amino grupa",
+            "Karboksilna grupa"
+          ]
+        }
+      },
+      "a04_caffeine": {
+        "title": "Napravi kofein",
+        "brief": "Kofein čine dva prstena sa zajedničkom stranicom i tri metil grupe. Počni od prstena, zatvori drugi prsten mostom, pa dodaj metil grupe.",
+        "hints": [
+          "Dodaj jedan prsten, jedan most i tri pojedinačna ugljenika.",
+          "Most spaja dva ugljenika prstena koja imaju dvostruku vezu. Njegov kraj =N ide pored azota iz prstena.",
+          "Svaki azot koji još ima vodonik treba da dobije metil grupu. To su ukupno tri."
+        ],
+        "quiz": {
+          "question": "Teobromin iz kakaa je kofein sa jednom metil grupom manje. Koliko ih ima?",
+          "options": [
+            "2",
+            "3",
+            "1"
+          ]
+        }
       }
     },
     "mastery_checks": {
@@ -935,7 +1007,11 @@
       "carbon_monoxide": "Ugljen-monoksid",
       "hydrogen_peroxide": "Vodonik-peroksid",
       "sodium_hydroxide": "Natrijum-hidroksid",
-      "ethane": "Etan"
+      "ethane": "Etan",
+      "ethanol": "Etanol",
+      "glycine": "Glicin",
+      "alanine": "Alanin",
+      "caffeine": "Kofein"
     },
     "badges": {
       "first_steps": {
@@ -1025,7 +1101,11 @@
       "co_oxidation": "Ugljen-monoksid i kiseonik preraspoređuju se u ugljen-dioksid. Od dva CO i jednog O₂ nastaju 2 CO₂. Svaki C i svaki O su i dalje tu, samo drugačije povezani.",
       "water_decomposition": "Voda može da se razdvoji pomoću energije. Od dva molekula vode nastaju dva molekula vodonika i jedan molekul kiseonika. Isti atomi, drugačiji raspored.",
       "h2o2_decomposition": "Vodonik-peroksid se razlaže na vodu i kiseonik. Od dva molekula H₂O₂ nastaju dva H₂O i jedan O₂. Broj atoma je isti sa obe strane.",
-      "acid_base_neutralization": "Kiselina (HCl) i baza (NaOH) reaguju i daju so (NaCl) i vodu. H⁺ iz kiseline spaja se sa OH⁻ iz baze — zato neutralizacijom uvek nastaje voda. Svaki atom je na broju sa obe strane."
+      "acid_base_neutralization": "Kiselina (HCl) i baza (NaOH) reaguju i daju so (NaCl) i vodu. H⁺ iz kiseline spaja se sa OH⁻ iz baze — zato neutralizacijom uvek nastaje voda. Svaki atom je na broju sa obe strane.",
+      "ethanol": "Etanol je alkohol: lanac od dva ugljenika koji se završava –OH grupom. Koristi se u gelu za dezinfekciju ruku i kao gorivo. Ako kiseonik staviš između dva ugljenika, isti atomi daju dimetil-etar, koji je gas.",
+      "glycine": "Glicin je najmanja aminokiselina. Na jednom kraju ima amino grupu (NH₂), a na drugom karboksilnu grupu (COOH). Bočni niz mu je samo jedan vodonik. Telo ume da ga napravi, pa je neesencijalan.",
+      "alanine": "Alanin je glicin sa metil grupom (CH₃) kao bočnim nizom. Sve aminokiseline imaju istu osnovu, a bočni niz ih razlikuje. Telo ume da napravi alanin, pa je neesencijalan.",
+      "caffeine": "Kofein čine dva spojena prstena sa tri metil grupe. Liči na adenozin, signal zbog kog ti se spava, i blokira njegove receptore u mozgu, pa se osećaš budnije."
     },
     "messages": {
       "bond_none": "{0} i {1} ne grade vezu u ovoj lekciji.",
@@ -1064,6 +1144,10 @@
       "hint_unbalanced": "Reaktanti i proizvodi još nisu uravnoteženi — svaki atom sa leve strane mora da bude i na desnoj.",
       "hint_success": "Ovo izgleda tačno! Pritisni Proveri da završiš.",
       "hint_other": "Pogledaj još jednom svoju tablu. Šta misija traži?"
+    },
+    "parts": {
+      "uracil_ring": "Prsten",
+      "n_c_n_bridge": "Most N–C=N"
     }
   }
 }

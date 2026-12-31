@@ -82,7 +82,7 @@ class HomeViewModel @Inject constructor(
             profiles = profiles,
             current = current,
             stats = stats,
-            currentQuest = currentQuest(bundle, stats.progress),
+            currentQuest = currentQuest(bundle, stats.progress, current?.ageBand),
             content = bundle,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
@@ -131,9 +131,13 @@ class HomeViewModel @Inject constructor(
         /** Same as the web's OnboardingIntro. */
         const val FIRST_MISSION_ID = "f01_build_h_atom"
 
-        /** Web LabHub: first unlocked mission without stars, worlds in authored order. */
-        fun currentQuest(content: ContentBundle, progress: List<MissionProgress>): Quest? {
-            for (world in content.worlds) {
+        /**
+         * Web LabHub: first unlocked mission without stars, worlds in authored order. The advanced
+         * world comes first for 15+ players and is never suggested to younger ones (they can still open it).
+         */
+        fun currentQuest(content: ContentBundle, progress: List<MissionProgress>, ageBand: AgeBand?): Quest? {
+            val (advanced, core) = content.worlds.partition { it.ageBand == AgeBand.AGES_15_16 }
+            for (world in if (ageBand == AgeBand.AGES_15_16) advanced + core else core) {
                 for (mission in content.missions.filter { it.worldId == world.worldId }) {
                     if (!Progression.isMissionUnlocked(mission, progress)) continue
                     val stars = progress.firstOrNull { it.missionId == mission.missionId }?.stars ?: 0

@@ -6,6 +6,7 @@ import com.sparklab.engine.model.Element
 import com.sparklab.engine.model.LocalizedString
 import com.sparklab.engine.model.Mission
 import com.sparklab.engine.model.Molecule
+import com.sparklab.engine.model.MoleculePart
 import com.sparklab.engine.model.Reaction
 import com.sparklab.engine.model.World
 import com.sparklab.engine.model.WorldMasteryCheck
@@ -21,10 +22,14 @@ data class ContentBundle(
     val strings: List<LocalizedString>,
     val badges: List<BadgeDefinition>,
     val masteryChecks: List<WorldMasteryCheck>,
+    /** Targets of the advanced missions. Kept apart from [molecules] so the sandbox and the children's missions don't see them. */
+    val advancedMolecules: List<Molecule> = emptyList(),
+    val parts: List<MoleculePart> = emptyList(),
 ) {
     private val elementsBySymbol by lazy { elements.associateBy { it.symbol } }
     private val elementsByNumber by lazy { elements.associateBy { it.atomicNumber } }
-    private val moleculesById by lazy { molecules.associateBy { it.moleculeId } }
+    private val moleculesById by lazy { (molecules + advancedMolecules).associateBy { it.moleculeId } }
+    private val partsById by lazy { parts.associateBy { it.partId } }
     private val missionsById by lazy { missions.associateBy { it.missionId } }
     private val worldsById by lazy { worlds.associateBy { it.worldId } }
     private val reactionsById by lazy { reactions.associateBy { it.reactionId } }
@@ -32,6 +37,7 @@ data class ContentBundle(
     fun elementBySymbol(symbol: String): Element? = elementsBySymbol[symbol]
     fun elementByAtomicNumber(n: Int): Element? = elementsByNumber[n]
     fun moleculeById(id: String): Molecule? = moleculesById[id]
+    fun partById(id: String): MoleculePart? = partsById[id]
     fun missionById(id: String): Mission? = missionsById[id]
     fun worldById(id: String): World? = worldsById[id]
     fun reactionById(id: String): Reaction? = reactionsById[id]

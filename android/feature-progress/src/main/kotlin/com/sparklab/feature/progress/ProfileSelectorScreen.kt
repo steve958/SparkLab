@@ -66,13 +66,13 @@ import com.sparklab.engine.model.AgeBand
 import com.sparklab.engine.model.PlayerProfile
 
 /** The two bands the web offers at profile creation. */
-private val AGE_BANDS = listOf(AgeBand.AGES_8_10 to "8-10", AgeBand.AGES_11_14 to "11-14")
+private val AGE_BANDS = listOf(AgeBand.AGES_8_10 to "8-10", AgeBand.AGES_11_14 to "11-14", AgeBand.AGES_15_16 to "15+")
 
 internal fun AgeBand.label() = when (this) {
     AgeBand.AGES_6_7 -> "6-7"
     AgeBand.AGES_8_10 -> "8-10"
     AgeBand.AGES_11_14 -> "11-14"
-    AgeBand.AGES_15_16 -> "15-16"
+    AgeBand.AGES_15_16 -> "15+"
 }
 
 /** Max name length, same as the web input's maxLength. */

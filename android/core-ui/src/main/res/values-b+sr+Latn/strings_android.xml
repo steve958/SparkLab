@@ -70,4 +70,22 @@
         <item quantity="other">%1$d neutrona</item>
     </plurals>
     <string name="android_built_molecule">Napravljeno: %1$s!</string>
+
+    <!-- Advanced missions: parts/PartsScreen.kt -->
+    <string name="android_parts_goal">Cilj</string>
+    <string name="android_parts_yours">Tvoje</string>
+    <string name="android_parts_cut">Raskini vezu</string>
+    <string name="android_parts_remove">Ukloni atom</string>
+    <string name="android_parts_join_tip">Sada dodirni atom sa kojim ga spajaš.</string>
+    <string name="android_parts_single">Jednostruka</string>
+    <string name="android_parts_double">Dvostruka</string>
+    <string name="android_parts_triple">Trostruka</string>
+    <string name="android_parts_add_aria">Dodaj: %1$s</string>
+    <string name="android_parts_atom_aria">%1$s, broj veza: %2$d</string>
+    <string name="android_parts_full">%1$s već ima sve svoje veze (%2$d).</string>
+    <string name="android_parts_empty">Prvo dodaj atome.</string>
+    <string name="android_parts_separate">Još nije jedan molekul. Odvojenih delova: %1$d. Prevuci od atoma do atoma da ih spojiš.</string>
+    <string name="android_parts_formula">Atomi se ne poklapaju: imaš %1$s, a cilj je %2$s.</string>
+    <string name="android_parts_hydrogens">Samo se vodonici ne poklapaju: imaš %1$s, a cilj je %2$s. Svaka dvostruka veza ili prsten oduzima dva vodonika.</string>
+    <string name="android_parts_isomer">Atomi su tačni, ali struktura nije: ovo je izomer. Ista formula, drugi molekul! Cilj: %1$s.</string>
 </resources>

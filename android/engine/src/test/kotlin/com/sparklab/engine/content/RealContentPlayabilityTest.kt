@@ -32,6 +32,9 @@ class RealContentPlayabilityTest {
         ContentParser.parse(readFile = { dir.resolve(it).readText() })
     }
 
+    /** The canvas missions; AdvancedContentTest plays the ones built from parts. */
+    private val missions by lazy { content.missions.filter { it.parts == null } }
+
     // --- Ported from app/tests/unit/content.test.ts ---------------------
 
     @Test fun `every molecule and reaction has an explanation string`() {
@@ -82,7 +85,7 @@ class RealContentPlayabilityTest {
     }
 
     @Test fun `every mission passes when its target is built correctly`() {
-        val failures = content.missions.mapNotNull { m ->
+        val failures = missions.mapNotNull { m ->
             val scene = solvedScene(m.objectiveType, m.successConditions) ?: return@mapNotNull "${m.missionId}: no solver"
             val result = MissionValidator.check(m, scene, content)
             if (result.passed) null else "${m.missionId}: ${result.message}"
@@ -91,7 +94,7 @@ class RealContentPlayabilityTest {
     }
 
     @Test fun `success explanations resolve to real text`() {
-        for (m in content.missions) {
+        for (m in missions) {
             val result = MissionValidator.check(m, solvedScene(m.objectiveType, m.successConditions)!!, content)
             val msg = result.message
             if (msg is CheckMessage.ContentExplanations) {

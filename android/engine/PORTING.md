@@ -39,6 +39,7 @@ contain the elements their targets need, and that explanation strings exist.
 | Undo history | Untyped `UndoCommand` payloads, plus one undo entry per pointer move while dragging | Sealed `SceneCommand`, one undo entry per drag. Crossing the reaction midline is undoable | Type safety and a usable Undo. Save slots aren't byte-compatible with the web's |
 | Reaction missions | Two hand-built sides on one split canvas | Reaction chamber (`game/ReactionChamber.kt`, `ChamberLayout.kt`): load whole molecules, spark, rebuild the same atoms. The scene still holds both sides, so `MissionValidator` and the golden fixtures are unchanged | Two half-width canvases and every atom built twice didn't work on phones |
 | Where atoms rest | Exactly where they were dropped, so bonds stretch at any angle | Every bond change puts the molecule in its proper shape (`game/MoleculeShape.kt`, `SceneTidy.kt`) in the same undo step, and dragging an atom carries its molecule | Molecules look like the textbook, whatever order they were built in |
+| Advanced world | Not loaded | `public/data/advanced.json`, built from parts with automatic hydrogens (`game/PartsBuilder.kt`, `PartsLayout.kt`). Uses plain valences, not `bond_rules.json` | Tried out on Android first; atom-by-atom building doesn't scale to these molecules |
 | Content validation | Fatal checks only | The same fatal checks, plus `lint()` warnings | Catches broken references, such as the `c12_carbon_chains` prerequisite bug |
 
 ## Fixed on both platforms

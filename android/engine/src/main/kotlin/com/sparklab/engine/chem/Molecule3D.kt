@@ -50,7 +50,7 @@ object Molecule3D {
 
     /** Atoms with coordinates centred on their centroid (3Dmol's zoomTo centres the model). */
     fun atoms(molecule: Molecule): List<Atom3D> {
-        val preset = PRESET_COORDS[molecule.moleculeId]
+        val preset = molecule.coords3d?.map { (x, y, z) -> Triple(x, y, z) } ?: PRESET_COORDS[molecule.moleculeId]
         val raw = molecule.allowedBondGraph.nodes.mapIndexed { i, node ->
             val c = preset?.getOrNull(i) ?: Triple(i * FALLBACK_SPACING, 0.0, 0.0)
             Atom3D(node.elementId, c.first, c.second, c.third)
