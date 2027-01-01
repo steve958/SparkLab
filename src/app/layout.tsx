@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SparkLab - Chemistry Learning Game",
   description:
-    "An interactive chemistry learning game for children ages 8–14. Build atoms, form molecules, and explore reactions in a safe, standards-aligned environment.",
-  keywords: ["chemistry", "education", "children", "STEM", "game", "learning"],
+    "An interactive chemistry learning game for all ages. Build atoms, form molecules, and explore reactions in a safe, standards-aligned environment.",
+  keywords: ["chemistry", "education", "STEM", "game", "learning"],
   authors: [{ name: "SparkLab Team" }],
   manifest: "/manifest.json",
   icons: {

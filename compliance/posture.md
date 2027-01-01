@@ -207,6 +207,15 @@ age, so they don't suggest content unsuitable for children.
 - *US state age laws.* Google "doesn't mandate" its Age Signals API and leaves it to developers to decide
   whether the laws apply. Question for the legal review.
 
+**All-ages positioning (decided 2027-01-01).** The owner wants the app presented for all ages, and plans
+harder sections (e.g. quantum mechanics). The store text, graphics, world descriptions and web metadata now say
+"all ages". This replaces the advice above to present it as made for 8–14. Still open, for the advisor or Play support:
+
+- The **privacy notice** (web and Android) still says the app is "intended for children ages 8–14" and is treated as
+  directed to children. It was left unchanged on purpose. Keep the child-level protections whatever the wording.
+- The **target audience** declaration must match the listing. Children under 13 still play, so the Families Policy still applies.
+- The **neutral age screen**: confirm whether a mixed-audience app without ads or data collection needs one.
+
 **Data safety form (proposed answers, to be confirmed by the advisor)**
 
 - *Does the app collect or share user data?* **No.** Play's definitions only count data transmitted off
@@ -238,7 +247,7 @@ profile, which neither app supports; the claim was removed on both platforms on 
 
 ### Decisions pending (Android-specific)
 
-1. **Operator entity, application id (`com.sparklab.app` is a placeholder) and hosted privacy-policy URL.** Play requires the URL; the id cannot change after the first upload.
+1. **Operator contact and hosted privacy-policy URL.** Play requires the URL. The operator is an individual and the application id is `io.github.steve958.sparklab` (both decided 2027-01-01).
 2. **Android backup:** keep backups off (current, most private), or allow encrypted device-to-device transfer so a child's progress survives a new phone. Needs a privacy call; the setting is in `data_extraction_rules.xml`.
 3. **Play's account-deletion requirement:** apps that create accounts must offer in-app deletion (✅ Delete all data) and usually a web link for deletion requests. Confirm with the advisor whether the web-link part applies to a parent account that never leaves the device.
 4. **Export warning:** should the export flow warn the parent that the file contains children's names and leaves the app? Currently only the notice mentions it.

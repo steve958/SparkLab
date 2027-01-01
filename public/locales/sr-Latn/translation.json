@@ -36,9 +36,9 @@
     "title": "Izaberi svet",
     "subtitle": "Izaberi gde želiš da istražuješ",
     "foundations_name": "Osnove",
-    "foundations_desc": "Uči o atomima i jednostavnim molekulima. Uzrast 8–10.",
+    "foundations_desc": "Uči o atomima i jednostavnim molekulima.",
     "core_name": "Osnovna hemija",
-    "core_desc": "Pravi veze, izvodi reakcije i čuvaj atome. Uzrast 11–14.",
+    "core_desc": "Pravi veze, izvodi reakcije i čuvaj atome.",
     "continue": "Nastavi",
     "start_here": "Počni ovde",
     "mastered": "Savladano",
@@ -403,11 +403,11 @@
     "worlds": {
       "foundations": {
         "name": "Osnove",
-        "description": "Uči o atomima i jednostavnim molekulima. Uzrast 8–10."
+        "description": "Uči o atomima i jednostavnim molekulima."
       },
       "core": {
         "name": "Osnovna hemija",
-        "description": "Pravi veze, izvodi reakcije i čuvaj atome. Uzrast 11–14."
+        "description": "Pravi veze, izvodi reakcije i čuvaj atome."
       },
       "reactions": {
         "name": "Laboratorija reakcija",

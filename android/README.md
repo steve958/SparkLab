@@ -101,4 +101,4 @@ See [`RELEASE.md`](RELEASE.md): the owner decisions that block the first upload,
 - Undo history is stored as typed `SceneCommand`s, so save slots are not byte-compatible with the web's saves.
 - KSP incremental processing is turned off in `gradle.properties` because of an intermittent "Number of loaded files in snapshots differs" failure. If it ever appears anyway, run `./gradlew clean`.
 - Backups are disabled (`allowBackup=false`, `data_extraction_rules.xml`) until the privacy review decides on backing up child data.
-- The release `applicationId` (`com.sparklab.app`) is a placeholder. Confirm it before the first Play upload, because it can't change later.
+- The release `applicationId` is `io.github.steve958.sparklab` (chosen 2027-01-01). It can't change after the first Play upload. The code namespace stays `com.sparklab.app`.

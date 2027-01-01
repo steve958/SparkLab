@@ -1,7 +1,7 @@
 {
   "name": "SparkLab - Chemistry Learning Game",
   "short_name": "SparkLab",
-  "description": "An interactive chemistry learning game for children ages 8–14",
+  "description": "An interactive chemistry learning game for all ages",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f0fdf4",

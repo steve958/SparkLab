@@ -11,11 +11,11 @@ change in the code.
 
 | Decision | Why it blocks | Where it goes |
 |---|---|---|
-| **Application id** (now the placeholder `com.sparklab.app`) | Can never change after the first upload; it is the app's identity on Play. Use a reverse domain you control, e.g. `com.yourcompany.sparklab`. | `sparklab.applicationId` in `gradle.properties` |
-| **Developer account and operator** (person or company shown on Play) | Play shows it as the publisher; the privacy notice must name the operator and a contact. New *personal* accounts must run a closed test with at least 12 testers for 14 days before production; *organization* accounts skip that. | Play Console; operator/contact into the privacy notice (`src/components/PrivacyPolicy.tsx` and `PrivacyScreen.kt`) |
+| **Application id**: decided, `io.github.steve958.sparklab` (2027-01-01) | Can never change after the first upload; it is the app's identity on Play. | `sparklab.applicationId` in `gradle.properties` |
+| **Operator contact** (the publisher is an **individual**, decided 2027-01-01) | Play [shows publicly](https://support.google.com/googleplay/android-developer/answer/13628312) the developer name, legal name, country and developer email; the full address too if the app ever earns money. The privacy notice must name the operator and a contact. Use a dedicated email address. | Play Console; operator/contact into the privacy notice (`src/components/PrivacyPolicy.tsx` and `PrivacyScreen.kt`) |
 | **Where the web app is hosted** | Play needs a public privacy-policy URL. The web app serves it statically at `/privacy/policy`. | Deploy the web app; put `https://<host>/privacy/policy` in Play Console |
 | **Backups** (now off) | Off is the most private; allowing device-to-device transfer lets progress survive a new phone. | `allowBackup` and `data_extraction_rules.xml` |
-| **Account deletion web link** | Play asks apps with accounts for a deletion path. Ours: in-app **Delete all data**. Confirm with the advisor whether a web link is required for an account that never leaves the device. | Play Console → Data safety |
+| **Account deletion web link** | Probably not needed: [Google's page](https://support.google.com/googleplay/android-developer/answer/13327111) says accounts "created and operated offline" are out of scope, and ours never leave the device. In-app **Delete all data** exists either way. Confirm with the advisor. | Play Console → Data safety |
 | **External privacy review** | The notice is a working version. | `compliance/posture.md` lists the open items |
 
 **Decided:** the app ships **English and Serbian** only (2026-12-06). Spanish,
@@ -70,6 +70,13 @@ With the secrets set, every CI run on `master` produces a signed
 `sparklab-release-<run>` artifact (the `.aab` plus R8's `mapping.txt`). The
 CI run number becomes the `versionCode`, so it always increases.
 
+### Play Console: personal developer account
+
+1. Sign up at [play.google.com/console](https://play.google.com/console/signup) as a **personal** account. It costs US$25 once (no prepaid cards) and you must be 18 or older ([details](https://support.google.com/googleplay/android-developer/answer/6112435)).
+2. Verify your identity. Google may ask for a government ID and a credit card, both in your legal name. The fee isn't refunded if the details are invalid.
+3. Verify the contact email, phone and developer email with the codes Google sends.
+4. Verify that you have a real Android device, using the Play Console mobile app.
+
 ### Play Console: create the app
 
 1. Create app → name **SparkLab: Chemistry Lab**, default language English (United States), **App**, **Free**.
@@ -82,7 +89,7 @@ CI run number becomes the `versionCode`, so it always increases.
 | Privacy policy | `https://<host>/privacy/policy` | decision above |
 | Ads | **No, my app does not contain ads** | `compliance/posture.md` (verified) |
 | App access | **All functionality is available without special access.** The grown-up dashboard asks the parent to create a local account on first use; no credentials are needed from us. | |
-| Target audience | Ages **6–8, 9–12, 13–15** (made for 8–14; the advanced worlds are an extra for older players). This puts the app under the **Families Policy**. Not appealing to under-5s. Don't add 18+ unless the app is really marketed to adults too. | posture → Families checklist and *Advanced worlds* |
+| Target audience | **Open.** The app is presented for all ages (decided 2027-01-01), so older groups (16–17, 18+) are likely to be added to **6–8, 9–12, 13–15**. Any group under 13 keeps the app under the **Families Policy**. Before submitting, settle the neutral age screen question and the privacy notice wording. Not appealing to under-5s. | posture → *All-ages positioning* |
 | Content rating (IARC) | Category *Education*; no violence, sexuality, language, gambling, user interaction, location sharing or purchases. **Read the alcohol/drugs questions closely** and answer them truthfully: the app has ethanol as a molecule to build, with no drinking. Aim: *Everyone* / PEGI 3. If the result is higher, see posture before publishing. | posture → *Advanced worlds* |
 | Data safety | **No data collected, no data shared** (nothing leaves the device; no network permission). Deletion: in-app *Delete all data*. | posture → Data safety |
 | Government / financial / health apps | No | |
@@ -95,14 +102,27 @@ Everything is in [`store/`](store/):
 - Text: [`store/listing-en.md`](store/listing-en.md) (default) and [`store/listing-sr-Latn.md`](store/listing-sr-Latn.md) (add as a translation).
 - App icon 512×512: `store/graphics/icon-512.png`.
 - Feature graphic 1024×500: `store/graphics/feature-graphic.png`.
-- Phone screenshots (1080×2160): `store/screenshots/phone/`.
+- Phone screenshots (1080×1920, the 9:16 Play asks for): `store/screenshots/phone/` (English) and `store/screenshots/phone-sr/` (Serbian). Upload them one at a time: Play shuffles a batch.
 - Category: **Education**; tags e.g. Science, Kids. Contact email: required, decided with the operator.
 
 Regenerate graphics after a logo change with `python tools/generate_store_graphics.py`
 (and the launcher icon with `python tools/generate_launcher_icons.py`).
-Screenshots were taken from the release build on a 1080×2160 emulator display
-(`adb shell wm size 1080x2160`, demo-mode status bar). Retake them when the UI
+Screenshots were taken from the debug build on a 1080×1920 emulator display
+(`adb shell wm size 1080x1920`, demo-mode status bar), with demo progress and
+finished scenes written to the app database. Retake them when the UI
 changes noticeably.
+
+### First release: closed test and production access
+
+New personal accounts can't publish straight to production. Google requires a
+[closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with **at least 12 testers opted in for 14 days in a row**.
+
+1. Upload to **Internal testing** and check the Play-installed app yourself. Don't count this towards the 14 days.
+2. Finish the App content forms and store listing, then release to **Closed testing**.
+3. Invite 15–20 adults (parents, teachers, friends) by Google account email, so a few dropouts don't matter. Each must open the opt-in link, install from Play and stay opted in. Someone who leaves and rejoins starts their 14 days again.
+4. Ask them to really use the app and send feedback. Keep notes on what they said and what you changed: Google asks about both, and can require more testing if engagement is low.
+5. After 14 days, choose **Apply for production** and answer the questions about the test, the app and its readiness. Review usually takes seven days or less.
+6. Once approved, release to **Production**.
 
 ## 3. Every release
 

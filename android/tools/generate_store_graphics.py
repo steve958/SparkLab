@@ -57,7 +57,7 @@ def main():
     d = ImageDraw.Draw(g)
     d.text((510, 150), "SparkLab", font=font(96), fill=(21, 128, 61))
     d.text((514, 272), "Build atoms and molecules", font=font(38), fill=(30, 41, 59))
-    d.text((514, 322), "A chemistry lab for kids 8–14", font=font(34), fill=(71, 85, 105))
+    d.text((514, 322), "A chemistry lab for all ages", font=font(34), fill=(71, 85, 105))
     g.save(OUT / "feature-graphic.png")
     print("wrote", sorted(p.name for p in OUT.iterdir()))
 

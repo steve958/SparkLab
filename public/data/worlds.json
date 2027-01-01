@@ -2,7 +2,7 @@
   {
     "worldId": "foundations",
     "name": "Foundations",
-    "description": "Learn about atoms and simple molecules. Ages 8–10.",
+    "description": "Learn about atoms and simple molecules.",
     "ageBand": "8-10",
     "themeColor": "#3b82f6",
     "unlockRequirements": [],
@@ -22,7 +22,7 @@
   {
     "worldId": "core",
     "name": "Core Chemistry",
-    "description": "Build bonds, run reactions, and conserve atoms. Ages 11–14.",
+    "description": "Build bonds, run reactions, and conserve atoms.",
     "ageBand": "11-14",
     "themeColor": "#8b5cf6",
     "unlockRequirements": ["foundations"],
