@@ -199,6 +199,9 @@ age, so they don't suggest content unsuitable for children.
   tobacco PEGI 16 or 18. We have a molecule, not use, but no page says how a neutral mention is treated, and
   the questionnaire's wording was not seen. Fill it in early, on the internal test track. If ethanol raises the
   rating, replace that one mission rather than answer inaccurately.
+- *Resolved 2027-01-01: ethanol stays.* The questionnaire was answered as *Game*, with "alcohol: references only, rarely"
+  (Google counts [any text about alcohol](https://support.google.com/googleplay/android-developer/answer/528) as a reference) and "No" to everything else. Result: PEGI 3, USK all ages, ESRB Everyone,
+  3+ in the rest of the world; 12+ in Saudi Arabia, 13+ in Indonesia, 15+ in South Korea and Taiwan. Redo it if content changes.
 - *Store listing and declared audience must agree.* Google [may review and correct the declared audience](https://support.google.com/googleplay/android-developer/answer/9867159). Present
   the app as made for 8–14 with extra-hard missions, not as an app for students and adults.
 - *Neutral age screen.* The Families Policy says mixed-audience apps "must include a neutral age screen to
