@@ -211,8 +211,10 @@ age, so they don't suggest content unsuitable for children.
 harder sections (e.g. quantum mechanics). The store text, graphics, world descriptions and web metadata now say
 "all ages". This replaces the advice above to present it as made for 8–14. Still open, for the advisor or Play support:
 
-- The **privacy notice** (web and Android) still says the app is "intended for children ages 8–14" and is treated as
-  directed to children. It was left unchanged on purpose. Keep the child-level protections whatever the wording.
+- The **privacy notice** (web and Android) was rewritten on 2027-01-01: all ages with child-level protections for every
+  player, Stefan Miljevic as the operator with a contact email, the grown-up account data, and the web host's visit logs.
+  The "pending review" wording was removed from the notice itself, but **no legal review has happened yet**. Ask the
+  reviewer about a postal address and GDPR rights wording too.
 - The **target audience** declaration must match the listing. Children under 13 still play, so the Families Policy still applies.
 - The **neutral age screen**: confirm whether a mixed-audience app without ads or data collection needs one.
 
@@ -247,7 +249,7 @@ profile, which neither app supports; the claim was removed on both platforms on 
 
 ### Decisions pending (Android-specific)
 
-1. **Operator contact and hosted privacy-policy URL.** Play requires the URL. The operator is an individual and the application id is `io.github.steve958.sparklab` (both decided 2027-01-01).
+1. **Decided 2027-01-01:** the operator is an individual (Stefan Miljevic, contact in the notice), the application id is `io.github.steve958.sparklab`, and the policy URL is `https://spark-lab-jade.vercel.app/privacy/policy`.
 2. **Android backup:** keep backups off (current, most private), or allow encrypted device-to-device transfer so a child's progress survives a new phone. Needs a privacy call; the setting is in `data_extraction_rules.xml`.
 3. **Play's account-deletion requirement:** apps that create accounts must offer in-app deletion (✅ Delete all data) and usually a web link for deletion requests. Confirm with the advisor whether the web-link part applies to a parent account that never leaves the device.
 4. **Export warning:** should the export flow warn the parent that the file contains children's names and leaves the app? Currently only the notice mentions it.

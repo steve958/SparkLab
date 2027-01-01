@@ -161,39 +161,47 @@ private fun ParentView() {
         Title("Privacy notice")
         // Same version line as the web notice (the Android passages are marked ANDROID below).
         Text(
-            "Working version — pending external legal review. Last updated 2026-12-06.",
+            "Last updated 2027-01-01.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         H2("What SparkLab is")
-        P("SparkLab is an interactive chemistry learning game intended for children ages 8–14. We treat it as a service directed to children and design accordingly under U.S. COPPA and the UK Children's Code.")
+        P("SparkLab is an interactive chemistry learning game for all ages, including children. Because children use it, we design all of SparkLab for children's privacy, following U.S. COPPA and the UK Children's Code. The same protections apply to every player.")
 
-        H2("What we collect from a child")
-        Li("Display name", " (free-form text the child enters at profile creation). Stored locally only. We recommend not entering a real name.")
+        H2("Who we are and how to reach us")
+        P("SparkLab is made and run by Stefan Miljevic, an individual developer. For any privacy question or request, write to stefanmiljevic958@gmail.com. If you write to us, we receive your email address and message. We use them only to help you and delete them when they are no longer needed.")
+
+        H2("What SparkLab saves about a player")
+        P("All of this stays on your device. None of it is sent to us.")
+        Li("Display name", " (free-form text the player enters at profile creation). Stored locally only. We recommend not entering a real name.")
         Li("Avatar customization", " (color + accessory choice).")
-        Li("Age band", " (8–10 or 11–14) to select the right curriculum.")
+        Li("Age band", " (8–10, 11–14 or 15+) to suggest suitable missions.")
         Li("Mission progress", " — stars, attempt counts, completion timestamps, hint usage, mastery quiz answers.")
-        Li("Discoveries", " — labels of molecules and atoms the child has built.")
+        Li("Discoveries", " — labels of molecules and atoms the player has built.")
         Li("Telemetry events", " — predefined event types (mission start/complete, leaving a mission unfinished, hint use, mastery checks). No free-text. Stored locally only.")
+        Li("Settings", " — sound, motion, contrast and language.")
+
+        H2("What SparkLab saves about a grown-up")
+        P("Only if you create a grown-up account: your email address, a scrambled (hashed) form of your password, and when you created the account and last signed in. They stay on this device and are used only to unlock the grown-up dashboard. We never see them, so we can't reset a forgotten password.")
 
         H2("What we do not collect")
-        Li(null, "Real names, birthdates, addresses, phone numbers, photos, or voice from a child.")
+        Li(null, "Real names, birthdates, addresses, phone numbers, photos, or voice from a player.")
         Li(null, "Any identifier from third-party advertising or analytics SDKs — we don't use any.")
-        Li(null, "Anything from a child profile that crosses the local-device boundary. There is no cloud sync in this version.")
+        Li(null, "Anything from a player profile. It never leaves the device, and there is no cloud sync in this version.")
 
         // ANDROID: adapted from the web's IndexedDB/localStorage paragraph.
         H2("Where it's stored")
-        P("On the child's device, in SparkLab's private app storage, which other apps cannot read. The Android app does not request internet access, and Android cloud backup and device-to-device transfer of SparkLab data are turned off. Uninstalling SparkLab, or clearing its storage in Android Settings, also clears SparkLab data. The Delete all data button in the parent dashboard removes everything immediately.")
+        P("On your device, in SparkLab's private app storage, which other apps cannot read. The Android app does not request internet access, and Android cloud backup and device-to-device transfer of SparkLab data are turned off. Uninstalling SparkLab, or clearing its storage in Android Settings, also clears SparkLab data. The Delete all data button in the parent dashboard removes everything immediately.")
 
         H2("How long we keep it")
         Li("Profile + progress data:", " until you delete it.")
         Li("Telemetry events:", " rolling 90-day window. Oldest events are dropped automatically. You can clear immediately.")
-        Li("Saved scenes (autosave):", " one per unfinished mission, restored when the child returns and deleted when the mission is completed.")
+        Li("Saved scenes (autosave):", " one per unfinished mission, restored when the player returns and deleted when the mission is completed.")
 
         H2("Parent controls")
-        Li(null, "The parent dashboard requires email + password to enter (replaces the previous PIN).")
-        Li(null, "You can view or delete any child profile.")
+        Li(null, "The parent dashboard requires email + password to enter.")
+        Li(null, "You can view or delete any player profile.")
         // ANDROID: export goes through the system "Save as" dialog instead of a browser download.
         Li(null, "You can export all data as a JSON file, saved wherever you choose.")
         Li(null, "You can delete all data (irreversibly) with a password challenge.")
@@ -201,11 +209,9 @@ private fun ParentView() {
         H2("No advertising or behavioral tracking")
         P("SparkLab does not show ads, run advertising SDKs, or share data with advertising networks. This is a hard rule in the codebase, not a default that could change silently.")
 
-        H2("Pending external review")
-        P("This document and the related controls are a working baseline. Items pending an external privacy/legal advisor sign-off: operator entity and contact information, final retention windows, the precise child-facing copy reading level, and any future cloud sync or teacher-mode features. Until that review concludes, the local-only architecture above is the practical privacy guarantee.")
-
+        // The web also has a "When you visit the website" section, which doesn't apply here.
         // ANDROID: the web says new wording appears "the next time the app loads"; on Android it arrives with an app update.
         H2("Changes")
-        P("When we change this notice, we update the date at the top and bump the version. There's no remote update mechanism — you'll see new wording after the next app update.")
+        P("When we change this notice, we update the date at the top. There's no remote update mechanism — you'll see new wording after the next app update.")
     }
 }
