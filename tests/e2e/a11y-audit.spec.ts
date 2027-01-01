@@ -81,7 +81,6 @@ test.describe.skip("A11y audit (Phase 1) @a11y", () => {
       "/periodic-table",
       "/settings",
       "/dashboard",
-      "/cms",
       "/notebook",
       "/badges",
       "/sandbox",

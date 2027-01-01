@@ -105,21 +105,5 @@
     "state": "État à TPN",
     "electrons": "Électrons de Valence",
     "fact": "Le savais-tu ?"
-  },
-  "cms": {
-    "title": "Studio de Contenu",
-    "subtitle": "Crée et modifie du contenu de chimie",
-    "tab_elements": "Éléments",
-    "tab_molecules": "Molécules",
-    "tab_missions": "Missions",
-    "tab_reactions": "Réactions",
-    "save": "Enregistrer",
-    "preview": "Aperçu",
-    "export_json": "Exporter JSON",
-    "import_json": "Importer JSON",
-    "new_element": "Nouvel Élément",
-    "new_molecule": "Nouvelle Molécule",
-    "new_mission": "Nouvelle Mission",
-    "new_reaction": "Nouvelle Réaction"
   }
 }

@@ -105,21 +105,5 @@
     "state": "Estado a TPE",
     "electrons": "Electrones de Valencia",
     "fact": "¿Sabías que?"
-  },
-  "cms": {
-    "title": "Estudio de Contenido",
-    "subtitle": "Crea y edita contenido de química",
-    "tab_elements": "Elementos",
-    "tab_molecules": "Moléculas",
-    "tab_missions": "Misiones",
-    "tab_reactions": "Reacciones",
-    "save": "Guardar",
-    "preview": "Vista Previa",
-    "export_json": "Exportar JSON",
-    "import_json": "Importar JSON",
-    "new_element": "Nuevo Elemento",
-    "new_molecule": "Nueva Molécula",
-    "new_mission": "Nueva Misión",
-    "new_reaction": "Nueva Reacción"
   }
 }

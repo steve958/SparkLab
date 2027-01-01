@@ -105,21 +105,5 @@
     "state": "Zustand bei STP",
     "electrons": "Valenzelektronen",
     "fact": "Wusstest du?"
-  },
-  "cms": {
-    "title": "Content-Studio",
-    "subtitle": "Erstelle und bearbeite Chemie-Inhalte",
-    "tab_elements": "Elemente",
-    "tab_molecules": "Moleküle",
-    "tab_missions": "Missionen",
-    "tab_reactions": "Reaktionen",
-    "save": "Speichern",
-    "preview": "Vorschau",
-    "export_json": "JSON exportieren",
-    "import_json": "JSON importieren",
-    "new_element": "Neues Element",
-    "new_molecule": "Neues Molekül",
-    "new_mission": "Neue Mission",
-    "new_reaction": "Neue Reaktion"
   }
 }

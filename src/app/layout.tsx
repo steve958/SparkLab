@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import I18nProvider from "@/components/I18nProvider";
-import ProfileBootstrap from "@/components/ProfileBootstrap";
+import AppProviders from "@/components/AppProviders";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -100,9 +99,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-dvh flex flex-col bg-background text-foreground">
-        <I18nProvider>
-          <ProfileBootstrap>{children}</ProfileBootstrap>
-        </I18nProvider>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

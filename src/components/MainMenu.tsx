@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { useProgressStore } from "@/store/progressStore";
-import { Play, Settings, Shield, Table, PenTool, Star } from "lucide-react";
+import { Play, Settings, Shield, Table, Star } from "lucide-react";
 import AvatarBadge from "./AvatarBadge";
 
 export default function MainMenu() {
@@ -68,14 +68,6 @@ export default function MainMenu() {
         >
           <Settings className="w-6 h-6" />
           {t("menu.settings")}
-        </Link>
-
-        <Link
-          href="/cms"
-          className="flex items-center justify-center gap-3 w-full py-4 px-6 rounded-xl bg-white border-2 border-slate-200 text-foreground font-semibold text-lg hover:border-slate-300 transition-colors touch-target-lg"
-        >
-          <PenTool className="w-6 h-6" />
-          {t("cms.title")}
         </Link>
 
         <Link

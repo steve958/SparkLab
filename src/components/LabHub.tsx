@@ -11,7 +11,6 @@ import {
   Settings,
   Shield,
   Table,
-  PenTool,
   Star,
   BookOpen,
   Award,
@@ -192,7 +191,6 @@ export default function LabHub() {
           <ActionCard href="/badges" icon={<Award className="w-5 h-5" />} label={t("lab_hub.badges")} />
           <ActionCard href="/periodic-table" icon={<Table className="w-5 h-5" />} label={t("periodic_table.title")} />
           <ActionCard href="/settings" icon={<Settings className="w-5 h-5" />} label={t("menu.settings")} />
-          <ActionCard href="/cms" icon={<PenTool className="w-5 h-5" />} label={t("cms.title")} />
           <ActionCard href="/dashboard" icon={<Shield className="w-5 h-5" />} label={t("menu.dashboard")} />
         </div>
       </div>

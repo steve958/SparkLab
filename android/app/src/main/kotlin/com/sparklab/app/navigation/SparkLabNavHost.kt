@@ -22,7 +22,7 @@ import com.sparklab.feature.progress.MissionBrowserScreen
 import com.sparklab.feature.progress.WorldMapScreen
 import kotlinx.serialization.Serializable
 
-// One destination per web route (src/app/*). /cms is intentionally not ported.
+// One destination per web route (src/app/*).
 @Serializable data object HomeRoute          // /
 @Serializable data object WorldsRoute        // /worlds
 @Serializable data class WorldRoute(val worldId: String) // /worlds?world=

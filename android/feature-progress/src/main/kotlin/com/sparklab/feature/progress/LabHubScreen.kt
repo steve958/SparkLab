@@ -53,8 +53,7 @@ import com.sparklab.engine.model.PlayerProfile
 
 /**
  * The player's home dashboard. Port of components/LabHub.tsx: avatar header,
- * stat strip, current quest, latest discoveries and the lab tools grid
- * (the web's /cms tile is intentionally left out).
+ * stat strip, current quest, latest discoveries and the lab tools grid.
  *
  * Android addition: a "Who is playing?" button to switch players.
  */

@@ -37,14 +37,13 @@
     "**/*.mts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
-    "vitest.config.ts",
-    "dist/types/**/*.ts",
-    "dist/dev/types/**/*.ts"
+    "vitest.config.ts"
   ],
   "exclude": [
     "node_modules",
     "playwright.config.ts",
     "tests/e2e",
+    "dist",
     "android"
   ]
 }
