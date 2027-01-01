@@ -219,7 +219,8 @@ harder sections (e.g. quantum mechanics). The store text, graphics, world descri
   The "pending review" wording was removed from the notice itself, but **no legal review has happened yet**. Ask the
   reviewer about a postal address and GDPR rights wording too.
 - The **target audience** declaration must match the listing. Children under 13 still play, so the Families Policy still applies.
-- The **neutral age screen**: confirm whether a mixed-audience app without ads or data collection needs one.
+- The **neutral age screen** is not needed while every player gets the child-level protections: the Play Console target
+  audience form (read 2027-01-01) lets a mixed-audience app either make the whole app follow the family rules or add a screen.
 
 **Data safety form (proposed answers, to be confirmed by the advisor)**
 

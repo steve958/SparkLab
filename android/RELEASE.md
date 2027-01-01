@@ -89,7 +89,7 @@ CI run number becomes the `versionCode`, so it always increases.
 | Privacy policy | `https://<host>/privacy/policy` | decision above |
 | Ads | **No, my app does not contain ads** | `compliance/posture.md` (verified) |
 | App access | **All functionality is available without special access.** The grown-up dashboard asks the parent to create a local account on first use; no credentials are needed from us. | |
-| Target audience | **Open.** The app is presented for all ages (decided 2027-01-01), so older groups (16–17, 18+) are likely to be added to **6–8, 9–12, 13–15**. Any group under 13 keeps the app under the **Families Policy**. Before submitting, settle the neutral age screen question and the privacy notice wording. Not appealing to under-5s. | posture → *All-ages positioning* |
+| Target audience | Ages **6–8, 9–12, 13–15, 16–17 and 18+** (the app is for all ages; not 5 and under, because it needs reading). Under-13s keep the app under the **Families Policy**. The form also asks the owner to confirm compliance with children's laws (COPPA, GDPR). | posture → *All-ages positioning* |
 | Content rating (IARC) | Category *Education*; no violence, sexuality, language, gambling, user interaction, location sharing or purchases. **Read the alcohol/drugs questions closely** and answer them truthfully: the app has ethanol as a molecule to build, with no drinking. Aim: *Everyone* / PEGI 3. If the result is higher, see posture before publishing. | posture → *Advanced worlds* |
 | Data safety | **No data collected, no data shared** (nothing leaves the device; no network permission). Deletion: in-app *Delete all data*. | posture → Data safety |
 | Government / financial / health apps | No | |
